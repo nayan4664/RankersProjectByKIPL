@@ -1,0 +1,361 @@
+body {
+  background: #f8fbff;
+  font-family: "DM Sans", sans-serif;
+}
+
+/* ================= COMPACT TOP CARDS (Horizontal Layout) ================= */
+.stat-card {
+  border-radius: 20px;
+  padding: 16px; /* ✅ reduced */
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 14px; /* ✅ reduced */
+  height: 100%;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+}
+
+.icon-box {
+  width: 48px; /* ✅ reduced */
+  height: 48px; /* ✅ reduced */
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 21px; /* ✅ reduced */
+  flex-shrink: 0;
+}
+
+.stat-content h6 {
+  margin: 0;
+  font-size: 13px; /* ✅ reduced */
+  color: #5f6c7b;
+  font-weight: 600;
+}
+
+.stat-number {
+  font-size: 24px; /* ✅ reduced */
+  font-weight: 800;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.stat-desc {
+  font-size: 11px; /* ✅ reduced */
+  margin: 0;
+  font-weight: 500;
+}
+
+/* Colors */
+.weak-bg {
+  background: #fff1f1;
+  border: 1px solid #ffe1e1;
+}
+
+.unknown-bg {
+  background: #fff6e5;
+  border: 1px solid #ffecce;
+}
+
+.coverage-bg {
+  background: #eef7ff;
+  border: 1px solid #ddecff;
+}
+
+.weak-icon {
+  background: #ff2d2d;
+}
+
+.unknown-icon {
+  background: #ff7a00;
+}
+
+.coverage-icon {
+  background: #2f7bff;
+}
+
+.weak-text {
+  color: #ff2d2d;
+}
+
+.unknown-text {
+  color: #ff7a00;
+}
+
+.coverage-text {
+  color: #2f7bff;
+}
+
+/* ================= TABLE / MATRIX ================= */
+.matrix-card {
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
+  overflow: visible; /* ✅ FIX: allow hover popup to render outside card */
+  margin-bottom: 30px; /* ✅ reduced */
+}
+
+.matrix-header {
+  padding: 20px 26px; /* ✅ reduced */
+  border-bottom: 1px solid #eef2f6;
+  text-align: left;
+}
+
+.matrix-header h4 {
+  font-weight: 700;
+  margin-bottom: 6px;
+  font-size: 20px; /* ✅ added */
+}
+
+.matrix-header p {
+  margin: 0;
+  color: #5f6c7b;
+  font-size: 14px; /* ✅ added */
+}
+
+.table thead th {
+  padding: 14px 20px; /* ✅ reduced */
+  font-size: 12px; /* ✅ reduced */
+  text-transform: uppercase;
+  background: #fbfdff;
+  text-align: center;
+}
+
+.table tbody td {
+  padding: 14px 20px; /* ✅ reduced */
+  vertical-align: middle;
+  text-align: center;
+  font-size: 14px; /* ✅ added */
+  position: relative; /* ✅ FIX: anchor for absolute popup */
+  overflow: visible; /* ✅ FIX: avoid clipping inside cell */
+}
+
+.table tbody tr {
+  height: 70px; /* ✅ reduced from 90px */
+  overflow: visible; /* ✅ FIX */
+}
+
+/* ✅ FIX: ensure table layout never clips popup */
+.matrix-card table,
+.matrix-card thead,
+.matrix-card tbody,
+.matrix-card tr,
+.matrix-card td,
+.matrix-card th {
+  overflow: visible !important;
+}
+
+/* Row Background */
+.row-excellent {
+  background: #f6fff9;
+}
+
+.row-good {
+  background: #fff9f1;
+}
+
+.row-work {
+  background: #fff4f4;
+}
+
+/* Known / Unknown Pills */
+.pill-green,
+.pill-red {
+  padding: 7px 15px; /* ✅ reduced */
+  border-radius: 18px; /* ✅ reduced */
+  font-weight: 600;
+  min-width: 40px; /* ✅ reduced */
+  display: inline-block;
+  text-align: center;
+  position: relative;
+  cursor: pointer;
+  font-size: 14px; /* ✅ added */
+  z-index: 5; /* ✅ FIX: sit above row */
+}
+
+.pill-green {
+  background: #d9ffe7;
+  color: #00a84f;
+}
+
+.pill-red {
+  background: #ffe1e1;
+  color: #e10000;
+}
+
+/* Progress */
+.progress {
+  height: 8px; /* ✅ reduced */
+  border-radius: 12px;
+  background: #e8edf3;
+}
+
+.progress-bar {
+  border-radius: 12px;
+}
+
+/* Status Badge */
+.status-excellent,
+.status-good,
+.status-work {
+  min-width: 125px; /* ✅ reduced */
+  height: 36px; /* ✅ reduced */
+  border-radius: 18px; /* ✅ reduced */
+  font-weight: 600;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-excellent {
+  background: #d9ffe7;
+  color: #00a84f;
+}
+
+.status-good {
+  background: #ffe8c7;
+  color: #ff7a00;
+}
+
+.status-work {
+  background: #ffe1e1;
+  color: #e10000;
+}
+
+/* ================= POPUP ================= */
+.hover-popup {
+  position: absolute;
+  top: auto;          /* ✅ FIX */
+  bottom: 120%;       /* ✅ FIX: show popup upwards so it doesn't get cut */
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+  padding: 12px; /* ✅ reduced */
+  width: 230px; /* ✅ reduced */
+  display: none;
+  z-index: 9999;      /* ✅ FIX: always above */
+}
+
+.hover-popup h6 {
+  font-size: 13px; /* ✅ reduced */
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.hover-popup p {
+  font-size: 12px; /* ✅ reduced */
+  margin: 0;
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.hover-popup ul {
+  padding-left: 18px;
+  margin-bottom: 10px; /* ✅ reduced */
+  text-align: left;
+}
+
+.hover-popup ul li {
+  font-size: 12px; /* ✅ reduced */
+  margin-bottom: 4px;
+}
+
+.hover-popup button {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 9px; /* ✅ reduced */
+  font-weight: 600;
+  background: linear-gradient(135deg, #ff9800, #ff6a00);
+  color: #fff;
+  font-size: 13px;
+}
+
+/* ================= PRIORITY SECTION UPDATED ================= */
+.priority-wrapper {
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  border-radius: 25px;
+  padding: 28px; /* ✅ reduced */
+  margin-top: 30px; /* ✅ reduced */
+}
+
+.priority-title {
+  font-size: 22px; /* ✅ reduced */
+  font-weight: 700;
+  color: white;
+}
+
+.priority-sub {
+  color: white;
+  font-size: 14px;
+}
+
+.focus-card {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 20px; /* ✅ reduced */
+  height: 100%;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+}
+
+.focus-card h5 {
+  font-weight: 700;
+  color: white;
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.chapter-line {
+  font-size: 13px; /* ✅ reduced */
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 6px; /* ✅ reduced */
+}
+
+.sub-topics {
+  font-size: 13px; /* ✅ reduced */
+  color: #555;
+  margin-bottom: 8px; /* ✅ reduced */
+}
+
+/* Badge */
+.focus-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  align-self: flex-start;
+}
+
+/* Show More Button */
+.show-more-btn {
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  color: #fff;
+  border: none;
+  border-radius: 18px;
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 13px;
+  margin-top: 10px;
+}
+/* ✅ FULL WIDTH 99% (override bootstrap container) */
+.container {
+  max-width: 96% !important;
+  width: 96% !important;
+}
+
+/* ✅ Remove extra side padding so it looks full */
+.container.py-5 {
+  padding-left: 0px !important;
+  padding-right: 0px !important;
+}

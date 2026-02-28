@@ -1,0 +1,639 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>User Management</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="{% static 'css/user-management.css' %}" />
+  </head>
+
+  <body>
+    <div class="container-fluid p-4">
+      <!-- HEADER -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h3 class="fw-bold">User Management</h3>
+          <p class="text-muted">
+            {{ students|length }} Students · {{ teachers|length }}
+            Teachers/Admins
+          </p>
+        </div>
+
+        <button class="btn btn-primary" onclick="openAddUserModal()">
+          <i class="bi bi-plus-circle"></i> Add User
+        </button>
+      </div>
+
+      <!-- ================= STUDENTS TABLE ================= -->
+      <div class="card mb-5">
+        <div class="card-header fw-bold">Students</div>
+        <div class="card-body table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Contact</th>
+                <th>Email</th>
+                <th>School</th>
+                <th>Board</th>
+                <th>Grade</th>
+                <th>Batch</th>
+                <th class="text-center">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for student in students %}
+              <tr>
+                <td>STU{{ student.id }}</td>
+                <td class="fw-semibold">{{ student.student_name }}</td>
+                <td>{{ student.contact }}</td>
+                <td>{{ student.email }}</td>
+                <td>{{ student.school }}</td>
+                <td><span class="badge bg-info">{{ student.board }}</span></td>
+                <td>{{ student.grade }}</td>
+                <td>{{student.batch}}</td>
+                <td class="text-center">
+                  <button
+                    class="btn btn-sm btn-outline-primary"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editStudentModal"
+                    data-id="{{ student.id }}"
+                    data-name="{{ student.student_name }}"
+                    data-contact="{{ student.contact }}"
+                    data-email="{{student.email}}"
+                    data-school="{{ student.school }}"
+                    data-board="{{ student.board }}"
+                    data-grade="{{ student.grade }}"
+                    data-gender="{{ student.gender }}"
+                    data-batch="{{ student.batch }}"
+                  >
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+
+                  <form
+                    action="{% url 'delete_student' student.id %}"
+                    method="post"
+                    style="display: inline"
+                  >
+                    {% csrf_token %}
+                    <button
+                      type="submit"
+                      class="btn btn-sm btn-outline-danger"
+                      onclick="return confirm('Delete this student?');"
+                    >
+                      <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="8" class="text-center text-muted">
+                  No students found
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================= TEACHERS / ADMINS TABLE ================= -->
+      <div class="card">
+        <div class="card-header fw-bold">Teachers / Admins</div>
+        <div class="card-body table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Gender</th>
+                <th>Contact</th>
+                <th>Email</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Subjects</th>
+                <th class="text-center">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for teacher in teachers %}
+              <tr>
+                <td>TCH{{ teacher.id }}</td>
+                <td class="fw-semibold">{{ teacher.name }}</td>
+                <td>{{ teacher.gender }}</td>
+                <td>{{ teacher.contact }}</td>
+                <td>{{ teacher.email }}</td>
+                <td>{{ teacher.username }}</td>
+                <td>
+                  <span class="badge bg-warning">{{ teacher.role }}</span>
+                </td>
+                <td>{{ teacher.subjects }}</td>
+                <td class="text-center">
+                  <button
+                    class="btn btn-sm btn-outline-primary"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editTeacherModal"
+                    data-id="{{ teacher.id }}"
+                    data-name="{{ teacher.name }}"
+                    data-username="{{teacher.username}}"
+                    data-contact="{{ teacher.contact }}"
+                    data-email="{{teacher.email}}"
+                    data-gender="{{ teacher.gender }}"
+                    data-role="{{ teacher.role }}"
+                    data-subjects="{{ teacher.subjects }}"
+                    data-grade="{{ teacher.grade }}"
+                    data-board="{{ teacher.board }}"
+                    data-batch="{{ teacher.batch }}"
+                  >
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+
+                  <form
+                    action="{% url 'delete_teacher' teacher.id %}"
+                    method="post"
+                    style="display: inline"
+                  >
+                    {% csrf_token %}
+                    <button
+                      type="submit"
+                      class="btn btn-sm btn-outline-danger"
+                      onclick="return confirm('Delete this user?');"
+                    >
+                      <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="8" class="text-center text-muted">
+                  No teachers/admins found
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= ADD USER MODAL ================= -->
+    <div class="modal fade" id="addUserModal" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <form method="post" action="{% url 'add_user' %}" class="modal-content">
+          {% csrf_token %}
+          <div class="modal-header">
+            <h5 class="modal-title">Add User</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">User Type</label>
+              <select
+                class="form-select"
+                id="userTypeSelect"
+                onchange="toggleFields()"
+              >
+                <option value="student">Student</option>
+                <option value="teacher">Teacher / Admin</option>
+              </select>
+              <input
+                type="hidden"
+                name="user_type"
+                id="userTypeHidden"
+                value="student"
+              />
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <input
+                  class="form-control"
+                  name="name"
+                  placeholder="Full Name"
+                  required
+                />
+              </div>
+              <div class="col-md-6">
+                <input
+                  class="form-control"
+                  name="username"
+                  placeholder="Username"
+                  required
+                />
+              </div>
+              <div class="col-md-6">
+                <input
+                  class="form-control"
+                  name="email"
+                  type="email"
+                  placeholder="Email"
+                  required
+                />
+              </div>
+              <div class="col-md-6">
+                <input
+                  class="form-control"
+                  name="contact"
+                  placeholder="Contact"
+                  required
+                />
+              </div>
+              <div class="col-md-6">
+                <input
+                  class="form-control"
+                  name="password"
+                  type="password"
+                  placeholder="Password"
+                  required
+                />
+              </div>
+              <div class="col-md-6">
+                <select class="form-select" name="gender" required>
+                  <option value="">Gender</option>
+                  <option>Male</option>
+                  <option>Female</option>
+                  <option>Other</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- STUDENT ONLY -->
+            <div id="studentFields" class="row g-3 mt-2">
+              <div class="col-md-6">
+                <input
+                  class="form-control"
+                  name="school"
+                  placeholder="School Name"
+                />
+              </div>
+              <div class="col-md-6">
+                <select class="form-select" name="board">
+                  <option value="">Select Board / Exam</option>
+                  <option>State</option>
+                  <option>CBSE</option>
+                  <option>MHTCET</option>
+                  <option>JEE</option>
+                  <option>NEET</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <select class="form-select" name="grade">
+                  <option value="">Grade</option>
+                  <option>8th</option>
+                  <option>9th</option>
+                  <option>10th</option>
+                  <option>11th</option>
+                  <option>12th</option>
+                </select>
+              </div>
+               <div class="col-md-6">
+                <input
+                  class="form-control"
+                  name="batch"
+                  placeholder="Batch (ex: B1, B2) "
+                />
+              </div>
+            </div>
+
+            <!-- TEACHER ONLY -->
+            <div id="teacherFields" class="row g-3 mt-2" style="display: none">
+              <div class="col-md-6">
+                <select class="form-select" name="role">
+                  <option value="Teacher">Teacher</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <input
+                  class="form-control"
+                  name="subjects"
+                  placeholder="Subjects"
+                />
+              </div>
+               <div class="col-md-6">
+                <select class="form-select" name="board">
+                  <option value="">Select Board / Exam</option>
+                  <option>State</option>
+                  <option>CBSE</option>
+                  <option>MHTCET</option>
+                  <option>JEE</option>
+                  <option>NEET</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <select class="form-select" name="grade">
+                  <option value="">Grade</option>
+                  <option>8th</option>
+                  <option>9th</option>
+                  <option>10th</option>
+                  <option>11th</option>
+                  <option>12th</option>
+                </select>
+              </div>
+               <div class="col-md-6">
+                <input
+                  class="form-control"
+                  name="batch"
+                  placeholder="Batch (ex: B1, B2) "
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= EDIT STUDENT MODAL ================= -->
+    <div class="modal fade" id="editStudentModal" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <form method="post" id="editStudentForm" class="modal-content">
+          {% csrf_token %}
+          <div class="modal-header">
+            <h5 class="modal-title">Edit Student</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+
+          <div class="modal-body row g-3">
+            <input type="hidden" id="editStudentId" />
+
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="name"
+                id="editStudentName"
+                required
+              />
+            </div>
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="email"
+                id="editStudentEmail"
+                required
+              />
+            </div>
+
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="contact"
+                id="editStudentContact"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="school"
+                id="editStudentSchool"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <select class="form-select" name="board" id="editStudentBoard">
+                <option value="">Select Board / Exam</option>
+                <option>State</option>
+                <option>CBSE</option>
+                <option>MHTCET</option>
+                <option>JEE</option>
+                <option>NEET</option>
+
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <select class="form-select" name="grade" id="editStudentGrade">
+                <option>8th</option>
+                <option>9th</option>
+                <option>10th</option>
+                <option>11th</option>
+                <option>12th</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <select class="form-select" name="gender" id="editStudentGender">
+                <option>Male</option>
+                <option>Female</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+               <input class="form-control" name="batch" id="editStudentBatch" placeholder="Batch (ex: B1, B2)" />
+            </div>
+
+          </div>
+
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= EDIT TEACHER MODAL ================= -->
+    <div class="modal fade" id="editTeacherModal" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <form method="post" id="editTeacherForm" class="modal-content">
+          {% csrf_token %}
+          <div class="modal-header">
+            <h5 class="modal-title">Edit Teacher / Admin</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+
+          <div class="modal-body row g-3">
+            <input type="hidden" id="editTeacherId" />
+
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="name"
+                id="editTeacherName"
+                required
+              />
+            </div>
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="username"
+                id="editTeacherUsername"
+                required
+              />
+            </div>
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="email"
+                id="editTeacherEmail"
+                required
+              />
+            </div>
+
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="contact"
+                id="editTeacherContact"
+              />
+            </div>
+
+            <div class="col-md-6">
+              <select class="form-select" name="gender" id="editTeacherGender">
+                <option>Male</option>
+                <option>Female</option>
+                <option>Other</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <select class="form-select" name="role" id="editTeacherRole">
+                <option>Teacher</option>
+                <option>Admin</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="subjects"
+                id="editTeacherSubjects"
+              />
+            </div>
+             <div class="col-md-6">
+              <select class="form-select" name="board" id="editTeacherBoard">
+                <option value="">Select Board / Exam</option>
+                <option>State</option>
+                <option>CBSE</option>
+                <option>MHTCET</option>
+                <option>JEE</option>
+                <option>NEET</option>
+
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <select class="form-select" name="grade" id="editTeacherGrade">
+                <option>8th</option>
+                <option>9th</option>
+                <option>10th</option>
+                <option>11th</option>
+                <option>12th</option>
+              </select>
+            </div>
+             <div class="col-md-6">
+               <input class="form-control" name="batch" id="editTeacherBatch" placeholder="Batch (ex: B1, B2)" />
+            </div>
+
+          </div>
+
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      const studentModal = document.getElementById("editStudentModal");
+      studentModal.addEventListener("show.bs.modal", function (event) {
+        const btn = event.relatedTarget;
+        const id = btn.dataset.id;
+
+        document.getElementById("editStudentForm").action =
+          `/edit-student/${id}/`;
+        document.getElementById("editStudentName").value = btn.dataset.name;
+        document.getElementById("editStudentEmail").value = btn.dataset.email;
+
+        document.getElementById("editStudentContact").value =
+          btn.dataset.contact;
+        document.getElementById("editStudentSchool").value = btn.dataset.school;
+        document.getElementById("editStudentBoard").value = btn.dataset.board;
+        document.getElementById("editStudentGrade").value = btn.dataset.grade;
+        document.getElementById("editStudentBatch").value = btn.dataset.batch || "";
+        document.getElementById("editStudentGender").value = btn.dataset.gender;
+      });
+
+      const teacherModal = document.getElementById("editTeacherModal");
+      teacherModal.addEventListener("show.bs.modal", function (event) {
+        const btn = event.relatedTarget;
+        const id = btn.dataset.id;
+
+        document.getElementById("editTeacherForm").action =
+          `/edit-teacher/${id}/`;
+        document.getElementById("editTeacherName").value = btn.dataset.name;
+        document.getElementById("editTeacherUsername").value =
+          btn.dataset.username;
+        document.getElementById("editTeacherEmail").value = btn.dataset.email;
+        document.getElementById("editTeacherContact").value =
+          btn.dataset.contact;
+        document.getElementById("editTeacherGender").value = btn.dataset.gender;
+        document.getElementById("editTeacherRole").value = btn.dataset.role;
+        document.getElementById("editTeacherSubjects").value =
+          btn.dataset.subjects;
+        document.getElementById("editTeacherGrade").value = btn.dataset.grade;
+        document.getElementById("editTeacherBoard").value = btn.dataset.board;
+        document.getElementById("editTeacherBatch").value = btn.dataset.batch;
+      });
+    </script>
+    <script>
+      function openAddUserModal() {
+        new bootstrap.Modal(document.getElementById("addUserModal")).show();
+      }
+
+      function toggleFields() {
+        const type = document.getElementById("userTypeSelect").value;
+        document.getElementById("userTypeHidden").value = type;
+
+        document.getElementById("studentFields").style.display =
+          type === "student" ? "flex" : "none";
+        document.getElementById("teacherFields").style.display =
+          type === "teacher" ? "flex" : "none";
+      }
+    </script>
+  </body>
+</html>

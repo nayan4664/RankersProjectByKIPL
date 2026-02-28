@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="container-fluid px-4 py-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded-4 shadow-sm border-0">
+    <div>
+      <h4 class="fw-bold mb-1 fs-5">Consolidated Performance Report</h4>
+      <!-- <p class="text-muted small mb-0">
+        Academic Year 2025-26 • Generated on Jan 9, 2026
+      </p> -->
+    </div>
+    <div class="d-flex gap-2">
+      <button
+        class="btn btn-outline-dark btn-sm rounded-pill px-3 hover-lift"
+        onclick="generatePDF('print')"
+      >
+        <i class="bi bi-printer me-2"></i>Print
+      </button>
+      <!-- <button
+        class="btn btn-primary btn-sm rounded-pill px-3 hover-lift"
+        onclick="generatePDF('download')"
+      >
+        <i class="bi bi-download me-2"></i>Export PDF
+      </button> -->
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+      <div
+        class="card bg-primary text-white h-100 border-0 shadow-sm hover-card"
+        style="background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);"
+      >
+        <div class="card-body d-flex flex-column align-items-center justify-content-center py-4">
+          <div class="circular-progress mb-3" style="--p: {{ overall_percent }};">
+            <div class="inner-circle">{{ overall_percent }}%</div>
+          </div>
+          <h6 class="mb-0 fw-bold">Overall Average</h6>
+          <small class="opacity-75" style="font-size: 0.8rem">Across all subjects</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+      <div class="card h-100 border-0 shadow-sm hover-card">
+        <div class="card-body d-flex align-items-center p-4">
+          <div class="icon-square bg-success-subtle text-success rounded-3 me-3">
+            <i class="bi bi-award-fill fs-4"></i>
+          </div>
+          <div>
+            <h3 class="mb-0 fw-bold">{{ top_count }}</h3>
+            <div class="fw-bold small text-muted text-uppercase ls-1">Top Performers</div>
+            <small class="text-success fw-semibold">Subjects above 85%</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+      <div class="card h-100 border-0 shadow-sm hover-card">
+        <div class="card-body d-flex align-items-center p-4">
+          <div class="icon-square bg-warning-subtle text-warning rounded-3 me-3">
+            <i class="bi bi-graph-up-arrow fs-4"></i>
+          </div>
+          <div>
+            <h3 class="mb-0 fw-bold">{{ good_count }}</h3>
+            <div class="fw-bold small text-muted text-uppercase ls-1">Good Progress</div>
+            <small class="text-warning fw-semibold">Subjects 60-85%</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+      <div class="card h-100 border-0 shadow-sm hover-card">
+        <div class="card-body d-flex align-items-center p-4">
+          <div class="icon-square bg-danger-subtle text-danger rounded-3 me-3">
+            <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+          </div>
+          <div>
+            <h3 class="mb-0 fw-bold">{{ focus_count }}</h3>
+            <div class="fw-bold small text-muted text-uppercase ls-1">Needs Focus</div>
+            <small class="text-danger fw-semibold">Subjects below 60%</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4 rounded-4">
+    <div class="card-body p-4">
+      <h6 class="fw-bold mb-4">Subject-wise Performance Comparison</h6>
+      <div class="chart-container" style="height: 320px">
+        <canvas id="mainBarChart"></canvas>
+      </div>
+
+      <div class="d-flex justify-content-center gap-4 mt-3 small">
+        <div class="d-flex align-items-center">
+          <span class="legend-dot bg-blue me-2"></span> Current Progress
+        </div>
+        <div class="d-flex align-items-center">
+          <span class="legend-dot bg-teal me-2"></span> Latest Score
+        </div>
+        <div class="d-flex align-items-center">
+          <span class="legend-dot bg-green me-2"></span> Remaining
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personalized Learning Recommendations -->
+  <div class="card border-0 shadow-sm mb-4 rounded-4 personalized-recommendations">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-4 text-white text-center">
+        Personalized Learning Recommendations
+      </h5>
+
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="inner-card h-100">
+            <div class="card-body p-4">
+              <h6 class="fw-bold mb-4 text-white">Immediate Focus Areas</h6>
+              <div id="weak-points-container">
+                {% if focus_recs %}
+                  {% for rec in focus_recs %}
+                    <div class="mb-3">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-semibold">{{ rec.subject }}</div>
+                        <span class="badge bg-danger-subtle text-danger border border-danger rounded-pill px-3">
+                          {{ rec.percent }}%
+                        </span>
+                      </div>
+                      {% if rec.topics %}
+                        <ul class="recommendation-list">
+                          {% for t in rec.topics %}
+                            <li class="small text-white">{{ t }}</li>
+                          {% endfor %}
+                        </ul>
+                      {% else %}
+                        <div class="small text-white-50">No remaining topics found.</div>
+                      {% endif %}
+                    </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="small text-white-50">No immediate focus subjects (below 50%) found.</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="inner-card h-100">
+            <div class="card-body p-4">
+              <h6 class="fw-bold mb-4 text-white">Strengths to Maintain</h6>
+              <div id="strong-points-container">
+                {% if strength_recs %}
+                  {% for rec in strength_recs %}
+                    <div class="mb-3">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-semibold">{{ rec.subject }}</div>
+                        <span class="badge bg-success-subtle text-success border border-success rounded-pill px-3">
+                          {{ rec.percent }}%
+                        </span>
+                      </div>
+                      {% if rec.topics %}
+                        <ul class="recommendation-list">
+                          {% for t in rec.topics %}
+                            <li class="small text-white">{{ t }}</li>
+                          {% endfor %}
+                        </ul>
+                      {% else %}
+                        <div class="small text-white-50">No covered topics found.</div>
+                      {% endif %}
+                    </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="small text-white-50">No strengths (above 85%) found.</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Biology accordion kept as-is (your existing content) -->
+  <div class="accordion-item bg-transparent border-0 text-white">
+    <h2 class="accordion-header">
+      <button
+        class="accordion-button collapsed bg-transparent text-white fw-bold"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#bioFull"
+      >
+        Biology
+      </button>
+    </h2>
+
+    <div id="bioFull" class="accordion-collapse collapse">
+      <div class="accordion-body small">
+        <div class="mb-3">
+          <h6 class="text-danger fw-bold">❌ Weak Topics</h6>
+
+          <div class="accordion" id="bioWeakAccordion">
+            <div class="accordion-item bg-transparent border-0">
+              <h2 class="accordion-header">
+                <button
+                  class="accordion-button collapsed bg-transparent text-white small"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#bioWeak1"
+                >
+                  Photosynthesis
+                </button>
+              </h2>
+              <div id="bioWeak1" class="accordion-collapse collapse">
+                <div class="accordion-body small">
+                  <ul>
+                    <li>Light Reaction</li>
+                    <li>Dark Reaction</li>
+                    <li>Chlorophyll Process</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="accordion-item bg-transparent border-0">
+              <h2 class="accordion-header">
+                <button
+                  class="accordion-button collapsed bg-transparent text-white small"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#bioWeak2"
+                >
+                  Heredity
+                </button>
+              </h2>
+              <div id="bioWeak2" class="accordion-collapse collapse">
+                <div class="accordion-body small">
+                  <ul>
+                    <li>Mendel Laws</li>
+                    <li>Genetics Basics</li>
+                    <li>DNA & Genes</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h6 class="text-success fw-bold">✅ Strong Topics</h6>
+          <ul>
+            <li>Cell Structure</li>
+            <li>Human Digestive System</li>
+            <li>Plant Tissues</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{# Pass chart data safely as JSON #}
+{{ chart_payload|json_script:"chart-payload" }}
+
+{# ✅ IMPORTANT: pass student_id for redirect-to-pdf-report printing #}
+<script id="student-meta" type="application/json">
+  {"student_id": {{ request.user.student.id }}}
+</script>
+
+<!-- Chart.js FIRST -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Your JS LAST -->
+<script src="{% static 'js/report.js' %}"></script>
+
+{% endblock %}
