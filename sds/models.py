@@ -2,9 +2,9 @@ from django.db import models
 from django.contrib.auth.models import User
 
 
-# ----------------------------
-# STUDENT MODEL
-# ----------------------------
+
+# Student Model
+
 class Student(models.Model): 
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     student_name = models.CharField(max_length=255)
@@ -16,25 +16,27 @@ class Student(models.Model):
     batch = models.CharField(max_length=50, default="B1")
     gender = models.CharField(max_length=10)
     is_external = models.BooleanField(default=False)
-
-    # ✅ NEW (optional) fields to match your new register UI
     dob = models.DateField(blank=True, null=True)
     address = models.CharField(max_length=255, blank=True, default="")
     city = models.CharField(max_length=80, blank=True, default="")
     state = models.CharField(max_length=80, blank=True, default="")
     pincode = models.CharField(max_length=10, blank=True, default="")
-    interested_exams = models.JSONField(default=list, blank=True)  # ["JEE","MHTCET",...]
+    interested_exams = models.JSONField(default=list, blank=True) 
+    # Email tracking fields
+    report_email_sent = models.BooleanField(default=False)
+    report_email_sent_at = models.DateTimeField(blank=True, null=True)
+    report_email_error = models.TextField(blank=True, default="")
 
     def __str__(self):
         return self.student_name
 
 
-# ----------------------------
-# TEACHER / ADMIN MODEL
-# ----------------------------
+
+# Teacher / Admin Model
+
 class TeacherAdmin(models.Model):
     ROLE_CHOICES = (("Teacher", "Teacher"), ("Admin", "Admin"))
-
+   
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=255)
     username = models.CharField(max_length=150)
@@ -53,7 +55,8 @@ class TeacherAdmin(models.Model):
         return f"{self.name} ({self.role})"
 
 
-# Subject, Chapter, Topic, Question models (unchanged)
+# Subject Model
+
 class Subject(models.Model):
     name = models.CharField(max_length=100)
     grade = models.CharField(max_length=20, default="10")
@@ -67,6 +70,8 @@ class Subject(models.Model):
         return f"{self.name} | {self.grade} | {self.board} | {self.batch}"
 
 
+# Chapter Model
+
 class Chapter(models.Model):
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name="chapters")
     name = models.CharField(max_length=150)
@@ -75,11 +80,10 @@ class Chapter(models.Model):
         return f"{self.subject.name} - {self.name}"
 
 
+# Important Questions and Solutions Pdf Model
+
 class ChapterImpQuestions(models.Model):
-    """
-    Model to store Important Questions and Solutions for each chapter.
-    Associated with students class/grade, board, subject and chapter.
-    """
+    
     chapter = models.ForeignKey(Chapter, on_delete=models.CASCADE, related_name="imp_questions")
     imp_questions = models.FileField(upload_to="study_material/imp_questions/", blank=True, null=True)
     imp_solutions = models.FileField(upload_to="study_material/imp_solutions/", blank=True, null=True)
@@ -89,12 +93,16 @@ class ChapterImpQuestions(models.Model):
     def __str__(self):
         return f"Imp Questions - {self.chapter.name}"
 
+# Topic Model
+
 class Topic(models.Model):
     chapter = models.ForeignKey(Chapter, on_delete=models.CASCADE, related_name="topics")
     name = models.CharField(max_length=150)
 
     def __str__(self):
         return f"{self.chapter.name} - {self.name}"
+
+# MCQ Questions Models
 
 class Question(models.Model):
     topic = models.ForeignKey(Topic, on_delete=models.CASCADE, related_name="mcqs")
@@ -107,20 +115,19 @@ class Question(models.Model):
         max_length=1,
         choices=[("A","A"),("B","B"),("C","C"),("D","D")],
         default= "A"
-    )
+    )   
 
     def __str__(self):
         return self.question[:50]
 
 
-# ----------------------------
-# USER TEST MODEL
-# ----------------------------
+
+# User Test Model
+
 class UserTest(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
     test_number = models.PositiveIntegerField(default=1)
-    # Store topic IDs which were correctly answered in JSON
     attempted_topics = models.JSONField(default=list)
     correct_topics = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -132,12 +139,13 @@ class UserTest(models.Model):
         return f"{self.user.username} - {self.subject.name} - Test {self.test_number}"
 
 
+# Subject Coverage Model
 
 class SubjectCoverage(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     subject = models.ForeignKey("Subject", on_delete=models.CASCADE)
-    covered_topic_ids = models.JSONField(default=list)      # topic ids covered in this subject
-    chapter_coverage = models.JSONField(default=dict)       # {chapter_id: {"covered": x, "total": y, "percent": z}}
+    covered_topic_ids = models.JSONField(default=list)    
+    chapter_coverage = models.JSONField(default=dict)    
     subject_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0.00)
     updated_at = models.DateTimeField(auto_now=True)
 

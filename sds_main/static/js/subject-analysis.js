@@ -29,7 +29,6 @@ function toggleChapter(header) {
 window.onload = function () {
   animateBars();
 
-  // Initialize topics sections as collapsed
   document.querySelectorAll(".topics-section").forEach((section) => {
     section.style.maxHeight = "0px";
   });

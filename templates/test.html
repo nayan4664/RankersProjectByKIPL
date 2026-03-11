@@ -1,5 +1,5 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'base.html' %} 
+{% load static %} 
 {% block content %}
 
 <div class="container py-4">
@@ -9,15 +9,12 @@
         Select Subject to Start
       </h2>
 
-      <!-- ✅ Gap-analysis info (shows only when coming with subject/chapter/topics params) -->
       <div
         id="gap-info"
         class="alert alert-info small text-start mx-auto mb-3"
         style="max-width: 720px; display: none"
       >
-        <div class="fw-semibold mb-1">
-          Focus Test Mode
-        </div>
+        <div class="fw-semibold mb-1">Focus Test Mode</div>
         <div id="gap-info-text">
           You are taking a focused test for selected unknown topics.
         </div>
@@ -104,18 +101,19 @@
   </div>
 </div>
 
-<!-- ✅ expose backend URLs + CSRF to external JS -->
 <script>
   window.TEST_URLS = {
     loadSubjects: "{% url 'load_subjects' %}",
-    loadChapters: "{% url 'load_chapters' 0 %}".replace("/0/", "/{subject_id}/"),
+    loadChapters: "{% url 'load_chapters' 0 %}".replace(
+      "/0/",
+      "/{subject_id}/",
+    ),
     loadQuiz: "{% url 'load_quiz' 0 %}".replace("/0/", "/{chapter_id}/"),
     submitQuiz: "{% url 'submit_quiz' %}",
     submitSelfDiagnostic: "{% url 'submit_self_diagnostic' %}",
   };
   window.CSRF_TOKEN = "{{ csrf_token }}";
 
-  // ✅ Gap-analysis hint UI (no functional dependency, just UX)
   (function () {
     const url = new URL(window.location.href);
     const subject = url.searchParams.get("subject");

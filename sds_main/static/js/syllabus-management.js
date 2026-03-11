@@ -1,7 +1,3 @@
-/* ================================
-   SUBJECT → CHAPTERS
-================================ */
-
 function toggleSubject(el) {
   const card = el.closest(".subject-card");
   const container = card.querySelector(".chapters-container");
@@ -10,10 +6,6 @@ function toggleSubject(el) {
   container.classList.toggle("expanded");
   chevron.classList.toggle("rotated");
 }
-
-/* ================================
-   CHAPTER → TOPICS
-================================ */
 
 function toggleChapter(el) {
   const card = el.closest(".chapter-card");
@@ -24,10 +16,6 @@ function toggleChapter(el) {
   chevron.classList.toggle("rotated");
 }
 
-/* ================================
-   TOPIC → MCQs
-================================ */
-
 function toggleTopic(el) {
   const card = el.closest(".topic-card");
   const container = card.querySelector(".mcqs-container");
@@ -37,21 +25,15 @@ function toggleTopic(el) {
   chevron.classList.toggle("rotated");
 }
 
-/* ================================
-   SUBJECT MODAL
-================================ */
-
 function openAddSubjectModal() {
   document.getElementById("addSubjectModal").classList.add("active");
 }
 
 function closeModal() {
-  document.querySelectorAll(".modal-overlay.active").forEach(m => m.classList.remove("active"));
+  document
+    .querySelectorAll(".modal-overlay.active")
+    .forEach((m) => m.classList.remove("active"));
 }
-
-/* ================================
-   CHAPTER MODAL
-================================ */
 
 function openChapterModal(subjectId) {
   event.stopPropagation();
@@ -64,10 +46,6 @@ function closeChapterModal() {
   document.getElementById("chapterSubjectId").value = "";
 }
 
-/* ================================
-   TOPIC MODAL
-================================ */
-
 function openTopicModal(chapterId) {
   event.stopPropagation();
   document.getElementById("topicChapterId").value = chapterId;
@@ -78,10 +56,6 @@ function closeTopicModal() {
   document.getElementById("addTopicModal").classList.remove("active");
   document.getElementById("topicChapterId").value = "";
 }
-
-/* ================================
-   MCQ MODAL
-================================ */
 
 function openMcqModal(topicId) {
   event.stopPropagation();
@@ -94,19 +68,11 @@ function closeMcqModal() {
   document.getElementById("mcqTopicId").value = "";
 }
 
-/* ================================
-   ESC CLOSE
-================================ */
-
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     closeModal();
   }
 });
-
-/* ================================
-   EDIT MODALS
-================================ */
 
 function openEditSubjectModal(id, name, grade, board) {
   document.getElementById("editSubjectName").value = name;

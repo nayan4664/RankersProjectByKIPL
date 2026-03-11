@@ -3,46 +3,46 @@ body {
   font-family: "DM Sans", sans-serif;
 }
 
-/* ================= COMPACT TOP CARDS (Horizontal Layout) ================= */
+
 .stat-card {
   border-radius: 20px;
-  padding: 16px; /* ✅ reduced */
+  padding: 16px; 
   background: #fff;
   display: flex;
   align-items: center;
-  gap: 14px; /* ✅ reduced */
+  gap: 14px; 
   height: 100%;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
 }
 
 .icon-box {
-  width: 48px; /* ✅ reduced */
-  height: 48px; /* ✅ reduced */
+  width: 48px; 
+  height: 48px; 
   border-radius: 15px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 21px; /* ✅ reduced */
+  font-size: 21px; 
   flex-shrink: 0;
 }
 
 .stat-content h6 {
   margin: 0;
-  font-size: 13px; /* ✅ reduced */
+  font-size: 13px; 
   color: #5f6c7b;
   font-weight: 600;
 }
 
 .stat-number {
-  font-size: 24px; /* ✅ reduced */
+  font-size: 24px; 
   font-weight: 800;
   margin: 0;
   line-height: 1.2;
 }
 
 .stat-desc {
-  font-size: 11px; /* ✅ reduced */
+  font-size: 11px; 
   margin: 0;
   font-weight: 500;
 }
@@ -87,17 +87,16 @@ body {
   color: #2f7bff;
 }
 
-/* ================= TABLE / MATRIX ================= */
 .matrix-card {
   background: #fff;
   border-radius: 22px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
-  overflow: visible; /* ✅ FIX: allow hover popup to render outside card */
-  margin-bottom: 30px; /* ✅ reduced */
+  overflow: visible; 
+  margin-bottom: 30px; 
 }
 
 .matrix-header {
-  padding: 20px 26px; /* ✅ reduced */
+  padding: 20px 26px; 
   border-bottom: 1px solid #eef2f6;
   text-align: left;
 }
@@ -105,38 +104,38 @@ body {
 .matrix-header h4 {
   font-weight: 700;
   margin-bottom: 6px;
-  font-size: 20px; /* ✅ added */
+  font-size: 20px;
 }
 
 .matrix-header p {
   margin: 0;
   color: #5f6c7b;
-  font-size: 14px; /* ✅ added */
+  font-size: 14px;
 }
 
 .table thead th {
-  padding: 14px 20px; /* ✅ reduced */
-  font-size: 12px; /* ✅ reduced */
+  padding: 14px 20px; 
+  font-size: 12px; 
   text-transform: uppercase;
   background: #fbfdff;
   text-align: center;
 }
 
 .table tbody td {
-  padding: 14px 20px; /* ✅ reduced */
+  padding: 14px 20px; 
   vertical-align: middle;
   text-align: center;
-  font-size: 14px; /* ✅ added */
-  position: relative; /* ✅ FIX: anchor for absolute popup */
-  overflow: visible; /* ✅ FIX: avoid clipping inside cell */
+  font-size: 14px;
+  position: relative; 
+  overflow: visible; 
 }
 
 .table tbody tr {
-  height: 70px; /* ✅ reduced from 90px */
-  overflow: visible; /* ✅ FIX */
+  height: 70px; 
+  overflow: visible; 
 }
 
-/* ✅ FIX: ensure table layout never clips popup */
+
 .matrix-card table,
 .matrix-card thead,
 .matrix-card tbody,
@@ -146,7 +145,7 @@ body {
   overflow: visible !important;
 }
 
-/* Row Background */
+
 .row-excellent {
   background: #f6fff9;
 }
@@ -159,19 +158,19 @@ body {
   background: #fff4f4;
 }
 
-/* Known / Unknown Pills */
+
 .pill-green,
 .pill-red {
-  padding: 7px 15px; /* ✅ reduced */
-  border-radius: 18px; /* ✅ reduced */
+  padding: 7px 15px; 
+  border-radius: 18px; 
   font-weight: 600;
-  min-width: 40px; /* ✅ reduced */
+  min-width: 40px; 
   display: inline-block;
   text-align: center;
   position: relative;
   cursor: pointer;
-  font-size: 14px; /* ✅ added */
-  z-index: 5; /* ✅ FIX: sit above row */
+  font-size: 14px;
+  z-index: 5; 
 }
 
 .pill-green {
@@ -186,7 +185,7 @@ body {
 
 /* Progress */
 .progress {
-  height: 8px; /* ✅ reduced */
+  height: 8px; 
   border-radius: 12px;
   background: #e8edf3;
 }
@@ -195,13 +194,13 @@ body {
   border-radius: 12px;
 }
 
-/* Status Badge */
+
 .status-excellent,
 .status-good,
 .status-work {
-  min-width: 125px; /* ✅ reduced */
-  height: 36px; /* ✅ reduced */
-  border-radius: 18px; /* ✅ reduced */
+  min-width: 125px; 
+  height: 36px; 
+  border-radius: 18px; 
   font-weight: 600;
   font-size: 14px;
   display: inline-flex;
@@ -224,30 +223,30 @@ body {
   color: #e10000;
 }
 
-/* ================= POPUP ================= */
+
 .hover-popup {
   position: absolute;
-  top: auto;          /* ✅ FIX */
-  bottom: 120%;       /* ✅ FIX: show popup upwards so it doesn't get cut */
+  top: auto;        
+  bottom: 120%;       
   left: 50%;
   transform: translateX(-50%);
   background: #fff;
   border-radius: 18px;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
-  padding: 12px; /* ✅ reduced */
-  width: 230px; /* ✅ reduced */
+  padding: 12px; 
+  width: 230px; 
   display: none;
-  z-index: 9999;      /* ✅ FIX: always above */
+  z-index: 9999;   
 }
 
 .hover-popup h6 {
-  font-size: 13px; /* ✅ reduced */
+  font-size: 13px; 
   font-weight: 700;
   margin-bottom: 6px;
 }
 
 .hover-popup p {
-  font-size: 12px; /* ✅ reduced */
+  font-size: 12px; 
   margin: 0;
   color: #2e7d32;
   font-weight: 600;
@@ -255,12 +254,12 @@ body {
 
 .hover-popup ul {
   padding-left: 18px;
-  margin-bottom: 10px; /* ✅ reduced */
+  margin-bottom: 10px; 
   text-align: left;
 }
 
 .hover-popup ul li {
-  font-size: 12px; /* ✅ reduced */
+  font-size: 12px; 
   margin-bottom: 4px;
 }
 
@@ -268,23 +267,23 @@ body {
   width: 100%;
   border: none;
   border-radius: 14px;
-  padding: 9px; /* ✅ reduced */
+  padding: 9px; 
   font-weight: 600;
   background: linear-gradient(135deg, #ff9800, #ff6a00);
   color: #fff;
   font-size: 13px;
 }
 
-/* ================= PRIORITY SECTION UPDATED ================= */
+
 .priority-wrapper {
   background: linear-gradient(135deg, #2563eb, #06b6d4);
   border-radius: 25px;
-  padding: 28px; /* ✅ reduced */
-  margin-top: 30px; /* ✅ reduced */
+  padding: 28px; 
+  margin-top: 30px; 
 }
 
 .priority-title {
-  font-size: 22px; /* ✅ reduced */
+  font-size: 22px; 
   font-weight: 700;
   color: white;
 }
@@ -297,7 +296,7 @@ body {
 .focus-card {
   background: #ffffff;
   border-radius: 20px;
-  padding: 20px; /* ✅ reduced */
+  padding: 20px; 
   height: 100%;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
 }
@@ -310,19 +309,19 @@ body {
 }
 
 .chapter-line {
-  font-size: 13px; /* ✅ reduced */
+  font-size: 13px; 
   font-weight: 600;
   color: #333;
-  margin-bottom: 6px; /* ✅ reduced */
+  margin-bottom: 6px; 
 }
 
 .sub-topics {
-  font-size: 13px; /* ✅ reduced */
+  font-size: 13px; 
   color: #555;
-  margin-bottom: 8px; /* ✅ reduced */
+  margin-bottom: 8px; 
 }
 
-/* Badge */
+
 .focus-badge {
   display: inline-flex;
   align-items: center;
@@ -337,7 +336,7 @@ body {
   align-self: flex-start;
 }
 
-/* Show More Button */
+
 .show-more-btn {
   background: linear-gradient(135deg, #2563eb, #06b6d4);
   color: #fff;
@@ -348,14 +347,117 @@ body {
   font-size: 13px;
   margin-top: 10px;
 }
-/* ✅ FULL WIDTH 99% (override bootstrap container) */
+
 .container {
   max-width: 96% !important;
   width: 96% !important;
 }
 
-/* ✅ Remove extra side padding so it looks full */
+
 .container.py-5 {
   padding-left: 0px !important;
   padding-right: 0px !important;
+}
+
+/* Mobile Responsive Styles */
+@media (max-width: 768px) {
+  .stat-card {
+    padding: 14px;
+  }
+  
+  .stat-number {
+    font-size: 20px;
+  }
+  
+  .icon-box {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+  
+  .matrix-card {
+    border-radius: 14px;
+    margin-bottom: 20px;
+  }
+  
+  .matrix-header {
+    padding: 16px;
+  }
+  
+  .matrix-header h4 {
+    font-size: 16px;
+  }
+  
+  .matrix-header p {
+    font-size: 12px;
+  }
+  
+  .table {
+    font-size: 12px;
+  }
+  
+  .table thead th {
+    padding: 10px 8px;
+    font-size: 10px;
+  }
+  
+  .table tbody td {
+    padding: 10px 6px;
+    font-size: 12px;
+  }
+  
+  .table tbody tr {
+    height: auto;
+  }
+  
+  .pill-green,
+  .pill-red {
+    padding: 5px 10px;
+    font-size: 12px;
+    min-width: 30px;
+  }
+  
+  .status-excellent,
+  .status-good,
+  .status-work {
+    min-width: 80px;
+    height: 28px;
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  
+  .hover-popup {
+    width: 180px;
+    padding: 10px;
+  }
+  
+  .hover-popup h6 {
+    font-size: 11px;
+  }
+  
+  .priority-wrapper {
+    padding: 18px;
+    border-radius: 18px;
+  }
+  
+  .priority-title {
+    font-size: 18px;
+  }
+  
+  .priority-sub {
+    font-size: 12px;
+  }
+  
+  .focus-card {
+    padding: 14px;
+  }
+  
+  .focus-card h5 {
+    font-size: 14px;
+  }
+  
+  .focus-badge {
+    font-size: 10px;
+    padding: 3px 8px;
+  }
 }

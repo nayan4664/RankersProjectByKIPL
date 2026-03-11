@@ -7,7 +7,6 @@
   background-color: #f5f7f8 !important;
 }
 
-/* FIX: this was making table text almost white */
 .table-hover {
   color: inherit;
 }
@@ -21,7 +20,6 @@
   color: #9333ea !important;
 }
 
-/* (rest of your CSS unchanged) */
 .brand-icon {
   width: 32px;
   height: 32px;
@@ -45,18 +43,12 @@
   border-radius: 50%;
 }
 
-/* ...keep your navbar + tabs CSS as-is below */
 
-/* =========================
-   ✅ NAVBAR FINAL PERFECT SIZE
-   Left = BIG | Right = SMALL + Proper Align
-========================= */
 .navbar {
   padding-top: 12px !important;
   padding-bottom: 12px !important;
 }
 
-/* ✅ LEFT: Big system icon */
 .navbar .brand-icon {
   width: 46px;
   height: 46px;
@@ -67,37 +59,31 @@
   font-size: 24px;
 }
 
-/* ✅ LEFT: Big system title */
 .navbar h5 {
   font-size: 20px !important;
   font-weight: 700 !important;
   margin-bottom: 0 !important;
 }
 
-/* ✅ LEFT: Student portal text */
 .navbar small {
   font-size: 0.78rem !important;
 }
 
-/* ✅ RIGHT: Student name small */
 .navbar .text-end .fw-bold {
   font-size: 14px !important;
   font-weight: 700 !important;
 }
 
-/* ✅ RIGHT: Grade text smaller */
 .navbar .text-end .text-muted {
   font-size: 0.7rem !important;
 }
 
-/* ✅ Avatar proper */
 .navbar .avatar-circle {
   width: 38px;
   height: 38px;
   font-size: 0.85rem;
 }
 
-/* ✅ Exit button proper */
 .navbar .btn.btn-light.btn-sm.rounded-circle {
   width: 38px;
   height: 38px;
@@ -111,9 +97,7 @@
 .navbar .btn.btn-light.btn-sm.rounded-circle i {
   font-size: 18px;
 }
-/* =========================
-   TABS
-========================= */
+
 .tabs {
   background: #ffffff;
   padding: 0 16px;
@@ -169,4 +153,38 @@
 
 .tabs-left a:hover i {
   color: #2563eb;
+}
+
+/* Mobile Responsive Styles */
+@media (max-width: 768px) {
+  .tabs {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  
+  .tabs-left {
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 8px;
+  }
+  
+  .tabs-left::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .tabs-left a {
+    font-size: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+  }
+  
+  .tabs-left a.active {
+    background: #e6f4fb;
+  }
+  
+  .tabs-left a.active::after {
+    display: none;
+  }
 }

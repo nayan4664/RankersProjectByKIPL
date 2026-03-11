@@ -3,6 +3,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="shortcut icon" type="image/png" href="{% static 'img/logo.webp' %}" />
     <title>Student Diagnostic System</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
@@ -16,12 +17,13 @@
     />
     <link rel="stylesheet" href="{% static 'css/login.css' %}" />
   </head>
-
   <body>
     <div class="container py-5">
       <!-- HEADER -->
       <div class="header mb-5">
-        <div class="logo mb-3"><i class="bi bi-mortarboard"></i></div>
+        <div class="logo mb-0">
+          <img src="{% static 'img/logo.webp' %}" alt="SDS Logo" style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;" />
+        </div>
         <h4 class="fw-bold">Student Diagnostic System</h4>
         <p class="text-muted">Smart Learning Analytics Platform</p>
       </div>
@@ -56,7 +58,6 @@
               </div>
             </div>
 
-        
             <button
               class="download-btn mb-3"
               id="downloadBtnCard"
@@ -112,11 +113,19 @@
                 >Forgot password?</a
               >
             </div>
-            <button class="btn btn-primary w-100 mb-3" id="loginBtn" type="submit">
+            <button
+              class="btn btn-primary w-100 mb-3"
+              id="loginBtn"
+              type="submit"
+            >
               Sign In as Student
             </button>
 
-            <button class="google-btn otp-btn w-100 mb-3" type="button" id="otpToggleBtn">
+            <button
+              class="google-btn otp-btn w-100 mb-3"
+              type="button"
+              id="otpToggleBtn"
+            >
               <i class="bi bi-shield-lock me-2"></i> Sign In with OTP
             </button>
 
@@ -128,7 +137,11 @@
               />
 
               <div class="d-flex gap-2 mb-3">
-                <button type="button" class="btn btn-outline-primary w-50" id="sendOtpBtn">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary w-50"
+                  id="sendOtpBtn"
+                >
                   Send OTP
                 </button>
                 <button
@@ -164,7 +177,11 @@
                 id="resetPhone"
               />
 
-              <button type="button" class="btn btn-outline-primary w-100 mb-3" id="sendResetOtpBtn">
+              <button
+                type="button"
+                class="btn btn-outline-primary w-100 mb-3"
+                id="sendResetOtpBtn"
+              >
                 Send Reset OTP
               </button>
 
@@ -208,7 +225,11 @@
                 Update Password
               </button>
 
-              <button type="button" class="btn btn-outline-secondary w-100" id="resetBackBtn">
+              <button
+                type="button"
+                class="btn btn-outline-secondary w-100"
+                id="resetBackBtn"
+              >
                 Back to Login
               </button>
             </div>
@@ -275,14 +296,25 @@
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="gradeBoardModalLabel">Select Grade & Board</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <h5 class="modal-title" id="gradeBoardModalLabel">
+              Select Grade & Board
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
           </div>
           <div class="modal-body">
             <div class="mb-3">
-              <label for="gradeSelect" class="form-label fw-semibold">Select Grade/Class</label>
+              <label for="gradeSelect" class="form-label fw-semibold"
+                >Select Grade/Class</label
+              >
               <select class="form-select" id="gradeSelect">
-                <option value="" selected disabled>Choose your Grade/Class</option>
+                <option value="" selected disabled>
+                  Choose your Grade/Class
+                </option>
                 <option value="8">8th</option>
                 <option value="9">9th</option>
                 <option value="10">10th</option>
@@ -291,7 +323,9 @@
               </select>
             </div>
             <div class="mb-3">
-              <label for="boardSelect" class="form-label fw-semibold">Select Board</label>
+              <label for="boardSelect" class="form-label fw-semibold"
+                >Select Board</label
+              >
               <select class="form-select" id="boardSelect">
                 <option value="" selected disabled>Choose your Board</option>
                 <option value="cbse">CBSE</option>
@@ -300,7 +334,13 @@
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              Cancel
+            </button>
             <button
               type="button"
               class="btn btn-primary"
@@ -359,7 +399,12 @@
 
           <!-- Buttons row -->
           <div class="otp-actions">
-            <button type="button" class="btn otp-btn otp-btn-primary" id="sendOtpDownloadBtn" onclick="handleSendOtp()">
+            <button
+              type="button"
+              class="btn otp-btn otp-btn-primary"
+              id="sendOtpDownloadBtn"
+              onclick="handleSendOtp()"
+            >
               Send OTP
             </button>
 
@@ -391,9 +436,23 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="{% static 'js/login.js' %}"></script>
 
+    {% if messages %}
+    <script>
+      {% for message in messages %}
+        Swal.fire({
+          toast: true,
+          position: "top",
+          icon: "{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% else %}{{ message.tags }}{% endif %}",
+          title: "{{ message|escapejs }}",
+          showConfirmButton: false,
+          timer: 3000,
+          timerProgressBar: true,
+        });
+      {% endfor %}
+    </script>
+    {% endif %}
 
     <script>
-      
       const gradeBoardModalEl = document.getElementById("gradeBoardModal");
       const otpLoginModalEl = document.getElementById("otpLoginModal");
 
@@ -404,16 +463,16 @@
       const hiddenGrade = document.getElementById("studyGrade");
       const hiddenBoard = document.getElementById("studyBoard");
 
-     
       const downloadPhoneInput = document.getElementById("downloadPhone");
       const otpSection = document.getElementById("otpCodeSection");
       const downloadOtpInput = document.getElementById("downloadOtp");
 
       const sendOtpDownloadBtn = document.getElementById("sendOtpDownloadBtn");
-      const verifyOtpDownloadBtn = document.getElementById("verifyOtpDownloadBtn");
+      const verifyOtpDownloadBtn = document.getElementById(
+        "verifyOtpDownloadBtn",
+      );
 
       function normalizeBoard(boardVal) {
-        
         if (!boardVal) return "";
         const b = String(boardVal).toUpperCase();
         if (b.includes("CBSE")) return "CBSE";
@@ -423,7 +482,7 @@
 
       function normalizeGrade(gradeVal) {
         if (!gradeVal) return "";
-        
+
         return String(gradeVal).replace(/\D/g, "");
       }
 
@@ -431,7 +490,6 @@
         const grade = normalizeGrade(gradeSelect.value);
         const board = normalizeBoard(boardSelect.value);
 
-        
         if (!(grade === "10" || grade === "12")) {
           Swal.fire({
             icon: "info",
@@ -441,7 +499,11 @@
           return null;
         }
         if (!(board === "CBSE" || board === "STATE")) {
-          Swal.fire({ icon: "error", title: "Select Board", text: "Please select a board." });
+          Swal.fire({
+            icon: "error",
+            title: "Select Board",
+            text: "Please select a board.",
+          });
           return null;
         }
         return { grade, board };
@@ -456,7 +518,6 @@
       nextToLoginBtn.addEventListener("click", (e) => {
         const gb = validateGradeBoardOrToast();
         if (!gb) {
-          
           e.preventDefault();
           e.stopPropagation();
           return;
@@ -465,16 +526,16 @@
         hiddenGrade.value = gb.grade;
         hiddenBoard.value = gb.board;
 
-        
         resetOtpModalUI();
         downloadPhoneInput.value = "";
       });
 
-      
-      document.getElementById("backToGradeBtn")?.addEventListener("click", () => {
-        resetOtpModalUI();
-        downloadOtpInput.value = "";
-      });
+      document
+        .getElementById("backToGradeBtn")
+        ?.addEventListener("click", () => {
+          resetOtpModalUI();
+          downloadOtpInput.value = "";
+        });
 
       function cleanMobile(m) {
         const digits = String(m || "").replace(/\D/g, "");
@@ -482,24 +543,33 @@
         return digits;
       }
 
-     
-      window.handleSendOtp = async function() {
+      window.handleSendOtp = async function () {
         console.log("Send OTP button clicked");
-        
+
         const gb = { grade: hiddenGrade.value, board: hiddenBoard.value };
-        
-        if (!(gb.grade === "10" || gb.grade === "12") || !(gb.board === "CBSE" || gb.board === "STATE")) {
-          Swal.fire({ icon: "error", title: "Invalid Selection", text: "Please select grade & board again." });
+
+        if (
+          !(gb.grade === "10" || gb.grade === "12") ||
+          !(gb.board === "CBSE" || gb.board === "STATE")
+        ) {
+          Swal.fire({
+            icon: "error",
+            title: "Invalid Selection",
+            text: "Please select grade & board again.",
+          });
           return;
         }
 
         const mobile = cleanMobile(downloadPhoneInput.value);
         if (!mobile) {
-          Swal.fire({ icon: "error", title: "Invalid Mobile", text: "Enter a valid 10-digit mobile number." });
+          Swal.fire({
+            icon: "error",
+            title: "Invalid Mobile",
+            text: "Enter a valid 10-digit mobile number.",
+          });
           return;
         }
 
-      
         const otpUrl = "/auth/send-study-download-otp/";
         console.log("OTP URL:", otpUrl);
 
@@ -515,49 +585,64 @@
             headers: { "X-CSRFToken": csrfToken },
             body: form,
           });
-          
+
           console.log("Response status:", res.status);
           console.log("Response status text:", res.statusText);
-          
+
           const data = await res.json();
           console.log("Response data:", data);
 
-       
           if (data.success === true) {
-        
-            Swal.fire({ icon: "success", title: "OTP Sent", text: "OTP sent to your mobile number." });
+            Swal.fire({
+              icon: "success",
+              title: "OTP Sent",
+              text: "OTP sent to your mobile number.",
+            });
 
             otpSection.style.display = "block";
             verifyOtpDownloadBtn.style.display = "block";
-            downloadPhoneInput.disabled = true; 
-            sendOtpDownloadBtn.style.display = "none"; 
+            downloadPhoneInput.disabled = true;
+            sendOtpDownloadBtn.style.display = "none";
             downloadOtpInput.focus();
           } else {
-           
-            const errorMsg = data.error || data.message || "Failed to send OTP. Please try again.";
+            const errorMsg =
+              data.error ||
+              data.message ||
+              "Failed to send OTP. Please try again.";
             Swal.fire({ icon: "error", title: "OTP Failed", text: errorMsg });
             console.error("OTP send failed:", errorMsg);
           }
         } catch (err) {
           console.error("Fetch error:", err);
-          Swal.fire({ icon: "error", title: "Error", text: "OTP service error. Please try again. " + err.message });
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "OTP service error. Please try again. " + err.message,
+          });
         } finally {
           sendOtpDownloadBtn.disabled = false;
           sendOtpDownloadBtn.textContent = "Send OTP";
         }
-      }
+      };
 
-      
       verifyOtpDownloadBtn.addEventListener("click", async () => {
         const mobile = cleanMobile(downloadPhoneInput.value);
         const otp = String(downloadOtpInput.value || "").trim();
 
         if (!mobile) {
-          Swal.fire({ icon: "error", title: "Invalid Mobile", text: "Enter a valid 10-digit mobile number." });
+          Swal.fire({
+            icon: "error",
+            title: "Invalid Mobile",
+            text: "Enter a valid 10-digit mobile number.",
+          });
           return;
         }
         if (!/^\d{4}$/.test(otp)) {
-          Swal.fire({ icon: "error", title: "Invalid OTP", text: "Enter a valid 4-digit OTP." });
+          Swal.fire({
+            icon: "error",
+            title: "Invalid OTP",
+            text: "Enter a valid 4-digit OTP.",
+          });
           return;
         }
 
@@ -574,9 +659,8 @@
         verifyOtpDownloadBtn.textContent = "Verifying...";
 
         try {
-         
           const verifyUrl = "/auth/verify-study-download-otp/";
-          
+
           const res = await fetch(verifyUrl, {
             method: "POST",
             headers: { "X-CSRFToken": csrfToken },
@@ -585,26 +669,31 @@
           const data = await res.json();
 
           if (!data.success) {
-            Swal.fire({ icon: "error", title: "Verification Failed", text: data.error || "Invalid OTP." });
+            Swal.fire({
+              icon: "error",
+              title: "Verification Failed",
+              text: data.error || "Invalid OTP.",
+            });
             return;
           }
 
-          
           const otpModalInstance = bootstrap.Modal.getInstance(otpLoginModalEl);
           otpModalInstance?.hide();
 
           window.location.href = data.redirect_url;
         } catch (err) {
-          Swal.fire({ icon: "error", title: "Error", text: "OTP verification error. Please try again." });
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "OTP verification error. Please try again.",
+          });
         } finally {
           verifyOtpDownloadBtn.disabled = false;
           verifyOtpDownloadBtn.textContent = "Verify OTP & Login";
         }
       });
 
-     
       otpLoginModalEl?.addEventListener("shown.bs.modal", () => {
-       
         if (!downloadPhoneInput.value) {
           resetOtpModalUI();
         }

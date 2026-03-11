@@ -1,5 +1,4 @@
 :root {
-  /* Slate Colors */
   --slate-50: #f8fafc;
   --slate-100: #f1f5f9;
   --slate-200: #e2e8f0;
@@ -10,25 +9,21 @@
   --slate-800: #1e293b;
   --slate-900: #0f172a;
 
-  /* Blue Colors */
   --blue-50: #eff6ff;
   --blue-100: #dbeafe;
   --blue-500: #3b82f6;
   --blue-600: #2563eb;
   --blue-700: #1d4ed8;
 
-  /* Purple Colors */
   --purple-50: #f3e8ff;
   --purple-100: #e9d5ff;
   --purple-600: #9333ea;
   --purple-700: #7e22ce;
 
-  /* Red Colors */
   --red-50: #fef2f2;
   --red-500: #ef4444;
   --red-600: #dc2626;
 
-  /* Layout */
   --radius-2xl: 1rem;
   --radius-full: 9999px;
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -61,7 +56,6 @@ body {
   z-index: 10;
 }
 
-/* Container Card */
 .container {
   background-color: #fff;
   width: 100%;
@@ -71,7 +65,6 @@ body {
   overflow: hidden;
 }
 
-/* --- Top Header Bar --- */
 .top-bar {
   padding: 1.5rem 2rem;
   display: flex;
@@ -91,7 +84,6 @@ body {
   font-size: 0.95rem;
 }
 
-/* Button Style */
 .btn-primary {
   background: linear-gradient(to right, #0061ff, #0099ff);
   color: white;
@@ -112,7 +104,6 @@ body {
   opacity: 0.9;
 }
 
-/* Section Header */
 .header {
   padding: 1.5rem;
   border-bottom: 1px solid var(--slate-100);
@@ -134,7 +125,6 @@ body {
   margin-top: 2px;
 }
 
-/* Icon Boxes */
 .icon-box {
   width: 3rem;
   height: 3rem;
@@ -156,7 +146,6 @@ body {
   color: var(--purple-600);
 }
 
-/* Table Styles */
 .table-wrapper {
   overflow-x: auto;
   -ms-overflow-style: none;
@@ -210,7 +199,6 @@ tbody tr:last-child td {
   color: var(--slate-500);
 }
 
-/* Badges */
 .badge {
   display: inline-block;
   padding: 0.35rem 1rem;
@@ -231,7 +219,6 @@ tbody tr:last-child td {
   color: var(--red-600);
 }
 
-/* Actions */
 .actions {
   display: flex;
   align-items: center;
@@ -266,7 +253,6 @@ button:hover {
   object-fit: cover;
 }
 
-/* Modal Common Styles */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -281,7 +267,6 @@ button:hover {
   display: flex;
 }
 
-/* Updated Modal Content */
 .modal-content {
   background-color: white;
   width: 100%;
@@ -336,7 +321,6 @@ button:hover {
   border-top: 1px solid var(--slate-100);
 }
 
-/* View Modal Specifics */
 .modal-profile-header {
   display: flex;
   align-items: center;
@@ -407,7 +391,6 @@ button:hover {
   background-color: var(--blue-700);
 }
 
-/* Form Styles */
 .form-group {
   margin-bottom: 0;
 }
@@ -436,7 +419,6 @@ button:hover {
   border-color: var(--blue-500);
 }
 
-/* NEW STYLES: TAGS / CHIPS INPUT */
 .tags-container {
   display: flex;
   flex-wrap: wrap;
@@ -469,7 +451,6 @@ button:hover {
   color: var(--red-600);
 }
 
-/* Grid Layout: 2 Fields per Row */
 .grid-form-container {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -484,4 +465,103 @@ button:hover {
 
 .hidden {
   display: none !important;
+}
+
+/* Mobile Responsive Styles */
+@media (max-width: 768px) {
+  body {
+    padding: 1rem;
+  }
+  
+  .layout-stack {
+    gap: 1rem;
+  }
+  
+  .top-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 1rem;
+  }
+  
+  .top-bar h1 {
+    font-size: 1.25rem;
+  }
+  
+  .top-bar p {
+    font-size: 0.85rem;
+  }
+  
+  .btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .header {
+    padding: 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .header h1 {
+    font-size: 1.1rem;
+  }
+  
+  th {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.65rem;
+  }
+  
+  td {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.8rem;
+  }
+  
+  .actions {
+    gap: 0.75rem;
+  }
+  
+  .profile-img {
+    width: 2rem;
+    height: 2rem;
+  }
+  
+  .badge {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.7rem;
+  }
+  
+  .modal-content {
+    max-width: 100%;
+    margin: 0.5rem;
+    border-radius: 12px;
+  }
+  
+  .modal-profile-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .modal-profile-img {
+    width: 4rem;
+    height: 4rem;
+  }
+  
+  .modal-name {
+    font-size: 1.25rem;
+  }
+  
+  .grid-info {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  
+  .col-span-1,
+  .col-span-2 {
+    grid-column: span 1;
+  }
+  
+  .modal-body {
+    padding: 1rem;
+  }
 }

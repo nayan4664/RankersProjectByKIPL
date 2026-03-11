@@ -3,6 +3,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href="{% static 'img/logo.webp' %}" />
     <title>User Management</title>
 
     <link
@@ -28,7 +29,7 @@
         <div>
           <h3 class="fw-bold">User Management</h3>
           <p class="text-muted">
-            {{ students|length }} Students · {{ teachers|length }}
+            {{ total_students }} Students · {{ total_teachers }}
             Teachers/Admins
           </p>
         </div>
@@ -38,7 +39,7 @@
         </button>
       </div>
 
-      <!-- ================= STUDENTS TABLE ================= -->
+      <!-- STUDENTS TABLE -->
       <div class="card mb-5">
         <div class="card-header fw-bold">Students</div>
         <div class="card-body table-responsive">
@@ -67,7 +68,7 @@
                 <td>{{ student.school }}</td>
                 <td><span class="badge bg-info">{{ student.board }}</span></td>
                 <td>{{ student.grade }}</td>
-                <td>{{student.batch}}</td>
+                <td>{{ student.batch }}</td>
                 <td class="text-center">
                   <button
                     class="btn btn-sm btn-outline-primary"
@@ -76,7 +77,7 @@
                     data-id="{{ student.id }}"
                     data-name="{{ student.student_name }}"
                     data-contact="{{ student.contact }}"
-                    data-email="{{student.email}}"
+                    data-email="{{ student.email }}"
                     data-school="{{ student.school }}"
                     data-board="{{ student.board }}"
                     data-grade="{{ student.grade }}"
@@ -112,9 +113,44 @@
             </tbody>
           </table>
         </div>
+
+        <!-- Students Pagination -->
+        {% if students_page.has_other_pages %}
+        <nav aria-label="Students pagination" class="mt-3">
+          <ul class="pagination justify-content-center pagination-sm">
+            {% if students_page.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?student_page={{ students_page.previous_page_number }}" aria-label="Previous">
+                <span aria-hidden="true">&laquo;</span>
+              </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+            {% endif %}
+
+            {% for num in students_page.paginator.page_range %}
+              {% if students_page.number == num %}
+              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+              {% elif num > students_page.number|add:'-3' and num < students_page.number|add:'3' %}
+              <li class="page-item"><a class="page-link" href="?student_page={{ num }}">{{ num }}</a></li>
+              {% endif %}
+            {% endfor %}
+
+            {% if students_page.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?student_page={{ students_page.next_page_number }}" aria-label="Next">
+                <span aria-hidden="true">&raquo;</span>
+              </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endif %}
       </div>
 
-      <!-- ================= TEACHERS / ADMINS TABLE ================= -->
+      <!-- TEACHERS / ADMINS TABLE  -->
       <div class="card">
         <div class="card-header fw-bold">Teachers / Admins</div>
         <div class="card-body table-responsive">
@@ -192,10 +228,45 @@
             </tbody>
           </table>
         </div>
+
+        <!-- Teachers Pagination -->
+        {% if teachers_page.has_other_pages %}
+        <nav aria-label="Teachers pagination" class="mt-3">
+          <ul class="pagination justify-content-center pagination-sm">
+            {% if teachers_page.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?teacher_page={{ teachers_page.previous_page_number }}" aria-label="Previous">
+                <span aria-hidden="true">&laquo;</span>
+              </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+            {% endif %}
+
+            {% for num in teachers_page.paginator.page_range %}
+              {% if teachers_page.number == num %}
+              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+              {% elif num > teachers_page.number|add:'-3' and num < teachers_page.number|add:'3' %}
+              <li class="page-item"><a class="page-link" href="?teacher_page={{ num }}">{{ num }}</a></li>
+              {% endif %}
+            {% endfor %}
+
+            {% if teachers_page.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?teacher_page={{ teachers_page.next_page_number }}" aria-label="Next">
+                <span aria-hidden="true">&raquo;</span>
+              </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endif %}
       </div>
     </div>
 
-    <!-- ================= ADD USER MODAL ================= -->
+    <!--  ADD USER MODAL  -->
     <div class="modal fade" id="addUserModal" tabindex="-1">
       <div class="modal-dialog modal-lg">
         <form method="post" action="{% url 'add_user' %}" class="modal-content">
@@ -231,11 +302,13 @@
             <div class="row g-3">
               <div class="col-md-6">
                 <input
-                  class="form-control"
+                  class="form-control alpha-only"
                   name="name"
                   placeholder="Full Name"
                   required
+                  maxlength="100"
                 />
+                <div class="invalid-feedback" id="nameError"></div>
               </div>
               <div class="col-md-6">
                 <input
@@ -243,7 +316,9 @@
                   name="username"
                   placeholder="Username"
                   required
+                  maxlength="50"
                 />
+                <div class="invalid-feedback" id="usernameError"></div>
               </div>
               <div class="col-md-6">
                 <input
@@ -252,15 +327,21 @@
                   type="email"
                   placeholder="Email"
                   required
+                  maxlength="100"
                 />
+                <div class="invalid-feedback" id="emailError"></div>
               </div>
               <div class="col-md-6">
                 <input
-                  class="form-control"
+                  type="tel"
+                  class="form-control number-only"
                   name="contact"
-                  placeholder="Contact"
+                  placeholder="Contact (10-digit number)"
                   required
+                  maxlength="10"
+                  minlength="10"
                 />
+                <div class="invalid-feedback" id="contactError"></div>
               </div>
               <div class="col-md-6">
                 <input
@@ -291,26 +372,26 @@
                 />
               </div>
               <div class="col-md-6">
-                <select class="form-select" name="board">
+                <select class="form-select" name="board" required>
                   <option value="">Select Board / Exam</option>
-                  <option>State</option>
-                  <option>CBSE</option>
-                  <option>MHTCET</option>
-                  <option>JEE</option>
-                  <option>NEET</option>
+                  <option value="State">State</option>
+                  <option value="CBSE">CBSE</option>
+                  <option value="MHTCET">MHTCET</option>
+                  <option value="JEE">JEE</option>
+                  <option value="NEET">NEET</option>
                 </select>
               </div>
               <div class="col-md-6">
-                <select class="form-select" name="grade">
+                <select class="form-select" name="grade" required>
                   <option value="">Grade</option>
-                  <option>8th</option>
-                  <option>9th</option>
-                  <option>10th</option>
-                  <option>11th</option>
-                  <option>12th</option>
+                  <option value="8th">8th</option>
+                  <option value="9th">9th</option>
+                  <option value="10th">10th</option>
+                  <option value="11th">11th</option>
+                  <option value="12th">12th</option>
                 </select>
               </div>
-               <div class="col-md-6">
+              <div class="col-md-6">
                 <input
                   class="form-control"
                   name="batch"
@@ -334,7 +415,7 @@
                   placeholder="Subjects"
                 />
               </div>
-               <div class="col-md-6">
+              <div class="col-md-6">
                 <select class="form-select" name="board">
                   <option value="">Select Board / Exam</option>
                   <option>State</option>
@@ -354,7 +435,7 @@
                   <option>12th</option>
                 </select>
               </div>
-               <div class="col-md-6">
+              <div class="col-md-6">
                 <input
                   class="form-control"
                   name="batch"
@@ -365,7 +446,7 @@
           </div>
 
           <div class="modal-footer">
-            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="button" class="btn btn-primary" onclick="validateAndSubmitAddUser()">Save</button>
             <button
               type="button"
               class="btn btn-secondary"
@@ -378,7 +459,7 @@
       </div>
     </div>
 
-    <!-- ================= EDIT STUDENT MODAL ================= -->
+    <!--  EDIT STUDENT MODAL  -->
     <div class="modal fade" id="editStudentModal" tabindex="-1">
       <div class="modal-dialog modal-lg">
         <form method="post" id="editStudentForm" class="modal-content">
@@ -397,11 +478,12 @@
 
             <div class="col-md-6">
               <input
-                class="form-control"
+                class="form-control alpha-only"
                 name="name"
                 id="editStudentName"
                 required
               />
+              <div class="invalid-feedback" id="editStudentNameError"></div>
             </div>
             <div class="col-md-6">
               <input
@@ -410,14 +492,19 @@
                 id="editStudentEmail"
                 required
               />
+              <div class="invalid-feedback" id="editStudentEmailError"></div>
             </div>
 
             <div class="col-md-6">
               <input
-                class="form-control"
+                type="tel"
+                class="form-control number-only"
                 name="contact"
                 id="editStudentContact"
+                maxlength="10"
+                minlength="10"
               />
+              <div class="invalid-feedback" id="editStudentContactError"></div>
             </div>
 
             <div class="col-md-6">
@@ -431,22 +518,22 @@
             <div class="col-md-6">
               <select class="form-select" name="board" id="editStudentBoard">
                 <option value="">Select Board / Exam</option>
-                <option>State</option>
-                <option>CBSE</option>
-                <option>MHTCET</option>
-                <option>JEE</option>
-                <option>NEET</option>
-
+                <option value="State">State</option>
+                <option value="CBSE">CBSE</option>
+                <option value="MHTCET">MHTCET</option>
+                <option value="JEE">JEE</option>
+                <option value="NEET">NEET</option>
               </select>
             </div>
 
             <div class="col-md-6">
               <select class="form-select" name="grade" id="editStudentGrade">
-                <option>8th</option>
-                <option>9th</option>
-                <option>10th</option>
-                <option>11th</option>
-                <option>12th</option>
+                <option value="">Grade</option>
+                <option value="8th">8th</option>
+                <option value="9th">9th</option>
+                <option value="10th">10th</option>
+                <option value="11th">11th</option>
+                <option value="12th">12th</option>
               </select>
             </div>
 
@@ -458,9 +545,13 @@
               </select>
             </div>
             <div class="col-md-6">
-               <input class="form-control" name="batch" id="editStudentBatch" placeholder="Batch (ex: B1, B2)" />
+              <input
+                class="form-control"
+                name="batch"
+                id="editStudentBatch"
+                placeholder="Batch (ex: B1, B2)"
+              />
             </div>
-
           </div>
 
           <div class="modal-footer">
@@ -470,7 +561,7 @@
       </div>
     </div>
 
-    <!-- ================= EDIT TEACHER MODAL ================= -->
+    <!--  EDIT TEACHER MODAL  -->
     <div class="modal fade" id="editTeacherModal" tabindex="-1">
       <div class="modal-dialog modal-lg">
         <form method="post" id="editTeacherForm" class="modal-content">
@@ -489,11 +580,12 @@
 
             <div class="col-md-6">
               <input
-                class="form-control"
+                class="form-control alpha-only"
                 name="name"
                 id="editTeacherName"
                 required
               />
+              <div class="invalid-feedback" id="editTeacherNameError"></div>
             </div>
             <div class="col-md-6">
               <input
@@ -502,6 +594,7 @@
                 id="editTeacherUsername"
                 required
               />
+              <div class="invalid-feedback" id="editTeacherUsernameError"></div>
             </div>
             <div class="col-md-6">
               <input
@@ -510,14 +603,19 @@
                 id="editTeacherEmail"
                 required
               />
+              <div class="invalid-feedback" id="editTeacherEmailError"></div>
             </div>
 
             <div class="col-md-6">
               <input
-                class="form-control"
+                type="tel"
+                class="form-control number-only"
                 name="contact"
                 id="editTeacherContact"
+                maxlength="10"
+                minlength="10"
               />
+              <div class="invalid-feedback" id="editTeacherContactError"></div>
             </div>
 
             <div class="col-md-6">
@@ -542,31 +640,35 @@
                 id="editTeacherSubjects"
               />
             </div>
-             <div class="col-md-6">
+            <div class="col-md-6">
               <select class="form-select" name="board" id="editTeacherBoard">
                 <option value="">Select Board / Exam</option>
-                <option>State</option>
-                <option>CBSE</option>
-                <option>MHTCET</option>
-                <option>JEE</option>
-                <option>NEET</option>
-
+                <option value="State">State</option>
+                <option value="CBSE">CBSE</option>
+                <option value="MHTCET">MHTCET</option>
+                <option value="JEE">JEE</option>
+                <option value="NEET">NEET</option>
               </select>
             </div>
 
             <div class="col-md-6">
               <select class="form-select" name="grade" id="editTeacherGrade">
-                <option>8th</option>
-                <option>9th</option>
-                <option>10th</option>
-                <option>11th</option>
-                <option>12th</option>
+                <option value="">Grade</option>
+                <option value="8th">8th</option>
+                <option value="9th">9th</option>
+                <option value="10th">10th</option>
+                <option value="11th">11th</option>
+                <option value="12th">12th</option>
               </select>
             </div>
-             <div class="col-md-6">
-               <input class="form-control" name="batch" id="editTeacherBatch" placeholder="Batch (ex: B1, B2)" />
+            <div class="col-md-6">
+              <input
+                class="form-control"
+                name="batch"
+                id="editTeacherBatch"
+                placeholder="Batch (ex: B1, B2)"
+              />
             </div>
-
           </div>
 
           <div class="modal-footer">
@@ -577,63 +679,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script>
-      const studentModal = document.getElementById("editStudentModal");
-      studentModal.addEventListener("show.bs.modal", function (event) {
-        const btn = event.relatedTarget;
-        const id = btn.dataset.id;
-
-        document.getElementById("editStudentForm").action =
-          `/edit-student/${id}/`;
-        document.getElementById("editStudentName").value = btn.dataset.name;
-        document.getElementById("editStudentEmail").value = btn.dataset.email;
-
-        document.getElementById("editStudentContact").value =
-          btn.dataset.contact;
-        document.getElementById("editStudentSchool").value = btn.dataset.school;
-        document.getElementById("editStudentBoard").value = btn.dataset.board;
-        document.getElementById("editStudentGrade").value = btn.dataset.grade;
-        document.getElementById("editStudentBatch").value = btn.dataset.batch || "";
-        document.getElementById("editStudentGender").value = btn.dataset.gender;
-      });
-
-      const teacherModal = document.getElementById("editTeacherModal");
-      teacherModal.addEventListener("show.bs.modal", function (event) {
-        const btn = event.relatedTarget;
-        const id = btn.dataset.id;
-
-        document.getElementById("editTeacherForm").action =
-          `/edit-teacher/${id}/`;
-        document.getElementById("editTeacherName").value = btn.dataset.name;
-        document.getElementById("editTeacherUsername").value =
-          btn.dataset.username;
-        document.getElementById("editTeacherEmail").value = btn.dataset.email;
-        document.getElementById("editTeacherContact").value =
-          btn.dataset.contact;
-        document.getElementById("editTeacherGender").value = btn.dataset.gender;
-        document.getElementById("editTeacherRole").value = btn.dataset.role;
-        document.getElementById("editTeacherSubjects").value =
-          btn.dataset.subjects;
-        document.getElementById("editTeacherGrade").value = btn.dataset.grade;
-        document.getElementById("editTeacherBoard").value = btn.dataset.board;
-        document.getElementById("editTeacherBatch").value = btn.dataset.batch;
-      });
-    </script>
-    <script>
-      function openAddUserModal() {
-        new bootstrap.Modal(document.getElementById("addUserModal")).show();
-      }
-
-      function toggleFields() {
-        const type = document.getElementById("userTypeSelect").value;
-        document.getElementById("userTypeHidden").value = type;
-
-        document.getElementById("studentFields").style.display =
-          type === "student" ? "flex" : "none";
-        document.getElementById("teacherFields").style.display =
-          type === "teacher" ? "flex" : "none";
-      }
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{% static 'js/user-management.js' %}"></script>
   </body>
 </html>

@@ -1,17 +1,16 @@
 document.addEventListener("DOMContentLoaded", function () {
-  // =========================
-  // SUBJECT-WISE BAR CHART
-  // =========================
   const payloadEl = document.getElementById("chart-payload");
   if (!payloadEl) {
     console.error(
-      "chart-payload JSON script not found. Add {{ chart_payload|json_script:'chart-payload' }} in report.html"
+      "chart-payload JSON script not found. Add {{ chart_payload|json_script:'chart-payload' }} in report.html",
     );
     return;
   }
 
   if (typeof Chart === "undefined") {
-    console.error("Chart.js not loaded. Make sure Chart.js is included BEFORE report.js.");
+    console.error(
+      "Chart.js not loaded. Make sure Chart.js is included BEFORE report.js.",
+    );
     return;
   }
 
@@ -34,19 +33,17 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
-  // Ensure canvas can render inside fixed-height container
   canvas.style.width = "100%";
   canvas.style.height = "100%";
 
   const ctx = canvas.getContext("2d");
 
-  // Prevent duplicate chart instances
   if (canvas._chartInstance) {
     canvas._chartInstance.destroy();
   }
 
-  const BAR_PERCENTAGE = 0.42;        // thinner
-  const CATEGORY_PERCENTAGE = 0.62;   // a bit more spacing between groups
+  const BAR_PERCENTAGE = 0.42;
+  const CATEGORY_PERCENTAGE = 0.62;
 
   const barData = {
     labels: labels,
@@ -113,9 +110,6 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
-// ==================================
-// PRINT / EXPORT -> OPEN pdf-report PAGE and PRINT
-// ==================================
 function generatePDF(mode = "print") {
   const metaEl = document.getElementById("student-meta");
   let studentId = null;

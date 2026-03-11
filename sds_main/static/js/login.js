@@ -1,20 +1,20 @@
 const left = document.getElementById("leftCard");
 const right = document.getElementById("rightCard");
 
-// Apply initial enter animation on page load
 window.addEventListener("DOMContentLoaded", () => {
   left.classList.add("enter-left");
   right.classList.add("enter-right");
 });
 
-// Role selection
 let selectedRole = "Student";
 const roleInput = document.getElementById("roleInput");
 const loginBtn = document.getElementById("loginBtn");
 
 document.querySelectorAll(".role").forEach((r) => {
   r.onclick = () => {
-    document.querySelectorAll(".role").forEach((x) => x.classList.remove("active"));
+    document
+      .querySelectorAll(".role")
+      .forEach((x) => x.classList.remove("active"));
     r.classList.add("active");
 
     selectedRole = r.dataset.role;
@@ -23,11 +23,6 @@ document.querySelectorAll(".role").forEach((r) => {
     loginBtn.innerText = "Sign In as " + selectedRole;
   };
 });
-
-// Download button - now opens modal for Grade/Board selection
-// The modal is triggered via data-bs-toggle="modal" in HTML
-
-// ---------------- OTP SECTION ----------------
 
 function getCookie(name) {
   const value = `; ${document.cookie}`;
@@ -69,19 +64,16 @@ function showPasswordLogin() {
   passwordInput.style.display = "";
   loginBtnSubmit.style.display = "";
 
-  // reset otp login UI
   otpInput.style.display = "none";
   verifyOtpBtn.style.display = "none";
   otpInput.value = "";
 
-  // reset otp reset UI
   resetOtpInput.style.display = "none";
   verifyResetOtpBtn.style.display = "none";
   newPass.style.display = "none";
   confirmPass.style.display = "none";
   setNewPassBtn.style.display = "none";
 
-  // restore required fields for normal login
   usernameInput.required = true;
   passwordInput.required = true;
 }
@@ -94,7 +86,6 @@ function showOtpLogin() {
   passwordInput.style.display = "none";
   loginBtnSubmit.style.display = "none";
 
-  // remove required so hidden fields don't interfere later
   usernameInput.required = false;
   passwordInput.required = false;
 }
@@ -121,7 +112,6 @@ forgotPasswordLink.addEventListener("click", (e) => {
 
 resetBackBtn.addEventListener("click", () => showPasswordLogin());
 
-// ----------------- OTP LOGIN FLOW -----------------
 sendOtpBtn.addEventListener("click", async () => {
   const phone = (otpPhone.value || "").trim();
   const role = roleInput.value;
@@ -178,7 +168,6 @@ verifyOtpBtn.addEventListener("click", async () => {
   window.location.href = data.redirect;
 });
 
-// ----------------- OTP PASSWORD RESET FLOW -----------------
 sendResetOtpBtn.addEventListener("click", async () => {
   const phone = (resetPhone.value || "").trim();
 
@@ -262,5 +251,3 @@ setNewPassBtn.addEventListener("click", async () => {
   Swal.fire({ icon: "success", title: data.msg || "Password updated" });
   showPasswordLogin();
 });
-
-// DOWNLOAD MODAL UI INTERACTIONS - Handled by embedded script in login.html

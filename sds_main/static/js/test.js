@@ -1,17 +1,13 @@
 let currentSubjectId = null;
-let selectedTopicsByChapter = {}; // { chapterId: Set(topicId) }
-let lastQuizMeta = null; // { chapterId, questions: [{topic_id, question_id}] }
+let selectedTopicsByChapter = {};
+let lastQuizMeta = null;
 
-// ✅ Gap-analysis deep-link filters (optional)
 let GAP_FILTERS = {
   subject_id: null,
   chapter_id: null,
-  allowed_topic_ids: null, // Set of allowed topics, or null => no restriction
+  allowed_topic_ids: null,
 };
 
-// ==============================
-// ✅ Helpers for query params
-// ==============================
 function getQueryParam(name) {
   const url = new URL(window.location.href);
   return url.searchParams.get(name);
@@ -28,13 +24,10 @@ function parseCsvInts(csv) {
 }
 
 function buildLoadSubjectsUrl() {
-  // If the user came from gap-analysis, test page can have:
-  // /test/?subject=2&chapter=5&topics=12,13,14
   const subject = getQueryParam("subject");
   const chapter = getQueryParam("chapter");
   const topics = getQueryParam("topics");
 
-  // Only send include_filters when any filter param is present
   const hasFilters = !!(subject || chapter || topics);
   if (!hasFilters) return window.TEST_URLS.loadSubjects;
 
@@ -47,7 +40,6 @@ function buildLoadSubjectsUrl() {
 }
 
 function applyGapFiltersFromResponse(data) {
-  // data.filters is only provided when include_filters=1 on backend
   const f = data && data.filters ? data.filters : null;
   if (!f) return;
 
@@ -57,13 +49,10 @@ function applyGapFiltersFromResponse(data) {
   if (Array.isArray(f.allowed_topic_ids) && f.allowed_topic_ids.length > 0) {
     GAP_FILTERS.allowed_topic_ids = new Set(f.allowed_topic_ids.map(Number));
   } else {
-    GAP_FILTERS.allowed_topic_ids = null; // no restriction
+    GAP_FILTERS.allowed_topic_ids = null;
   }
 }
 
-// ==============================
-// ✅ Init
-// ==============================
 document.addEventListener("DOMContentLoaded", () => {
   loadSubjects();
 });
@@ -72,7 +61,6 @@ function loadSubjects() {
   const container = document.getElementById("subject-buttons");
   container.innerHTML = "";
 
-  // ✅ load subjects with optional gap-analysis filters
   const loadUrl = buildLoadSubjectsUrl();
 
   fetch(loadUrl, { credentials: "same-origin" })
@@ -82,7 +70,6 @@ function loadSubjects() {
       return data;
     })
     .then((data) => {
-      // ✅ store filters if present
       applyGapFiltersFromResponse(data);
 
       if (!data.subjects || data.subjects.length === 0) {
@@ -103,8 +90,10 @@ function loadSubjects() {
         btn.onclick = () => selectSubject(sub.id, btn, sub.name);
         container.appendChild(btn);
 
-        // ✅ if coming from gap-analysis, auto select the requested subject
-        if (GAP_FILTERS.subject_id && Number(sub.id) === Number(GAP_FILTERS.subject_id)) {
+        if (
+          GAP_FILTERS.subject_id &&
+          Number(sub.id) === Number(GAP_FILTERS.subject_id)
+        ) {
           autoClickBtn = btn;
           autoClickSub = sub;
         }
@@ -112,7 +101,6 @@ function loadSubjects() {
 
       console.log("DEBUG load_subjects:", data.debug);
 
-      // ✅ Auto-open subject from gap-analysis (no UI change)
       if (autoClickBtn && autoClickSub) {
         selectSubject(autoClickSub.id, autoClickBtn, autoClickSub.name);
       }
@@ -135,7 +123,10 @@ function selectSubject(subjectId, clickedBtn, subjectName) {
     btn.classList.toggle("btn-outline-primary", !active);
   });
 
-  const url = window.TEST_URLS.loadChapters.replace("{subject_id}", String(subjectId));
+  const url = window.TEST_URLS.loadChapters.replace(
+    "{subject_id}",
+    String(subjectId),
+  );
 
   fetch(url, { credentials: "same-origin" })
     .then((res) => res.json())
@@ -154,13 +145,17 @@ function renderChapters(subjectName, chapters) {
   selectedTopicsByChapter = {};
   lastQuizMeta = null;
 
-  // ✅ If gap-analysis wants a specific chapter, only show that chapter
   let filteredChapters = chapters;
-  if (GAP_FILTERS.subject_id && Number(GAP_FILTERS.subject_id) === Number(currentSubjectId) && GAP_FILTERS.chapter_id) {
-    filteredChapters = chapters.filter((c) => Number(c.id) === Number(GAP_FILTERS.chapter_id));
+  if (
+    GAP_FILTERS.subject_id &&
+    Number(GAP_FILTERS.subject_id) === Number(currentSubjectId) &&
+    GAP_FILTERS.chapter_id
+  ) {
+    filteredChapters = chapters.filter(
+      (c) => Number(c.id) === Number(GAP_FILTERS.chapter_id),
+    );
   }
 
-  // ✅ If gap-analysis wants specific topics, restrict topics within the rendered chapters
   const restrictTopics =
     GAP_FILTERS.subject_id &&
     Number(GAP_FILTERS.subject_id) === Number(currentSubjectId) &&
@@ -172,10 +167,14 @@ function renderChapters(subjectName, chapters) {
 
     let topicsToRender = chap.topics || [];
     if (restrictTopics) {
-      topicsToRender = topicsToRender.filter((t) => GAP_FILTERS.allowed_topic_ids.has(Number(t.id)));
+      topicsToRender = topicsToRender.filter((t) =>
+        GAP_FILTERS.allowed_topic_ids.has(Number(t.id)),
+      );
     }
 
-    const topicsHtml = topicsToRender.map((t) => `
+    const topicsHtml = topicsToRender
+      .map(
+        (t) => `
       <div class="topic-item p-3" id="topic-${t.id}">
         <p class="fw-bold text-primary mb-2">${t.name}</p>
         <div class="form-check p-2 d-flex justify-content-between align-items-center">
@@ -186,7 +185,9 @@ function renderChapters(subjectName, chapters) {
                  onchange="toggleTopic(${chap.id}, ${t.id})">
         </div>
       </div>
-    `).join("");
+    `,
+      )
+      .join("");
 
     container.innerHTML += `
       <div class="card chapter-card shadow-sm mb-4" id="chap-${chap.id}">
@@ -209,10 +210,13 @@ function renderChapters(subjectName, chapters) {
     `;
   });
 
-  // ✅ Optional: scroll down to chapters for deep-link flows
-  if (GAP_FILTERS.subject_id && Number(GAP_FILTERS.subject_id) === Number(currentSubjectId)) {
+  if (
+    GAP_FILTERS.subject_id &&
+    Number(GAP_FILTERS.subject_id) === Number(currentSubjectId)
+  ) {
     const firstChap = container.querySelector(".chapter-card");
-    if (firstChap) firstChap.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (firstChap)
+      firstChap.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 
@@ -223,13 +227,18 @@ window.toggleTopic = function (chapterId, topicId) {
   if (cb.checked) set.add(topicId);
   else set.delete(topicId);
 
-  const total = document.querySelectorAll(`#chap-${chapterId} input.check-point`).length;
+  const total = document.querySelectorAll(
+    `#chap-${chapterId} input.check-point`,
+  ).length;
   const proof = document.getElementById(`proof-${chapterId}`);
   proof.classList.toggle("d-none", set.size !== total);
 };
 
 window.openQuiz = function (chapterId) {
-  const url = window.TEST_URLS.loadQuiz.replace("{chapter_id}", String(chapterId));
+  const url = window.TEST_URLS.loadQuiz.replace(
+    "{chapter_id}",
+    String(chapterId),
+  );
   lastQuizMeta = { chapterId, questions: [] };
 
   document.getElementById("quizTitle").innerText = "Chapter Proficiency Test";
@@ -241,7 +250,6 @@ window.openQuiz = function (chapterId) {
     .then((data) => {
       let quiz = data.quiz || [];
 
-      // ✅ If gap-analysis restricts to specific topics (unknown topics), show quiz only for those topics
       const restrictTopics =
         GAP_FILTERS.subject_id &&
         Number(GAP_FILTERS.subject_id) === Number(currentSubjectId) &&
@@ -249,21 +257,34 @@ window.openQuiz = function (chapterId) {
         GAP_FILTERS.allowed_topic_ids.size > 0;
 
       if (restrictTopics) {
-        quiz = quiz.filter((q) => GAP_FILTERS.allowed_topic_ids.has(Number(q.topic_id)));
+        quiz = quiz.filter((q) =>
+          GAP_FILTERS.allowed_topic_ids.has(Number(q.topic_id)),
+        );
       }
 
-      lastQuizMeta.questions = quiz.map((q) => ({ topic_id: q.topic_id, question_id: q.question_id }));
+      lastQuizMeta.questions = quiz.map((q) => ({
+        topic_id: q.topic_id,
+        question_id: q.question_id,
+      }));
 
-      container.innerHTML = quiz.map((q, i) => `
+      container.innerHTML = quiz
+        .map(
+          (q, i) => `
         <div class="quiz-question-card">
           <p class="fw-bold">Q${i + 1}: ${q.question}</p>
-          ${Object.entries(q.options).map(([key, val]) => `
+          ${Object.entries(q.options)
+            .map(
+              ([key, val]) => `
             <label class="option-item">
               <input type="radio" name="q${q.topic_id}" value="${key}"> ${val}
             </label>
-          `).join("")}
+          `,
+            )
+            .join("")}
         </div>
-      `).join("");
+      `,
+        )
+        .join("");
 
       new bootstrap.Modal(document.getElementById("quizModal")).show();
     })
@@ -282,7 +303,7 @@ window.submitQuiz = function () {
     const chosen = document.querySelector(`input[name="q${topic_id}"]:checked`);
     answers[String(topic_id)] = {
       question_id,
-      selected: chosen ? chosen.value : null
+      selected: chosen ? chosen.value : null,
     };
   });
 
@@ -291,25 +312,23 @@ window.submitQuiz = function () {
     credentials: "same-origin",
     headers: {
       "Content-Type": "application/json",
-      "X-CSRFToken": window.CSRF_TOKEN
+      "X-CSRFToken": window.CSRF_TOKEN,
     },
     body: JSON.stringify({
       chapter_id: lastQuizMeta.chapterId,
       subject_id: currentSubjectId,
-      answers
-    })
+      answers,
+    }),
   })
     .then((res) => res.json())
     .then((data) => {
       const correct = new Set((data.correct_topics || []).map(Number));
 
-      // Update checkboxes: correct stay checked, incorrect become unchecked
       lastQuizMeta.questions.forEach(({ topic_id }) => {
         const cb = document.getElementById(`topic-check-${topic_id}`);
         cb.checked = correct.has(Number(topic_id));
       });
 
-      // Update selectedTopicsByChapter set based on final checks
       const chapId = lastQuizMeta.chapterId;
       const set = selectedTopicsByChapter[chapId];
       set.clear();
@@ -318,45 +337,39 @@ window.submitQuiz = function () {
         if (cb.checked) set.add(topic_id);
       });
 
-      // Hide modal
       bootstrap.Modal.getInstance(document.getElementById("quizModal")).hide();
 
-      // Re-evaluate proof button visibility
-      const total = document.querySelectorAll(`#chap-${chapId} input.check-point`).length;
-      document.getElementById(`proof-${chapId}`).classList.toggle("d-none", set.size !== total);
+      const total = document.querySelectorAll(
+        `#chap-${chapId} input.check-point`,
+      ).length;
+      document
+        .getElementById(`proof-${chapId}`)
+        .classList.toggle("d-none", set.size !== total);
     })
     .catch((e) => console.error(e));
 };
 
-/**
- * ✅ Existing behavior kept:
- * - Submit overall survey
- * - Show success modal + message
- * - Auto close after 3 seconds + reset to subject selection
- *
- * ✅ Gap-analysis behavior also works because we only restrict topics at render-time.
- */
 window.submitTest = function () {
   if (!currentSubjectId) {
     alert("Please select a subject first!");
     return;
   }
 
-  // Collect all checked topics currently on screen
-  const checkedTopicIds = Array.from(document.querySelectorAll("input.check-point:checked"))
-    .map(cb => Number(cb.id.replace("topic-check-", "")));
+  const checkedTopicIds = Array.from(
+    document.querySelectorAll("input.check-point:checked"),
+  ).map((cb) => Number(cb.id.replace("topic-check-", "")));
 
   fetch(window.TEST_URLS.submitSelfDiagnostic, {
     method: "POST",
     credentials: "same-origin",
     headers: {
       "Content-Type": "application/json",
-      "X-CSRFToken": window.CSRF_TOKEN
+      "X-CSRFToken": window.CSRF_TOKEN,
     },
     body: JSON.stringify({
       subject_id: currentSubjectId,
-      correct_topics: checkedTopicIds
-    })
+      correct_topics: checkedTopicIds,
+    }),
   })
     .then((res) => res.json())
     .then((data) => {
@@ -365,7 +378,6 @@ window.submitTest = function () {
         return;
       }
 
-      // Update success modal text (requires #success-msg-1 and #success-msg-2 in test.html)
       const msg1 = document.getElementById("success-msg-1");
       const msg2 = document.getElementById("success-msg-2");
 
@@ -383,12 +395,10 @@ window.submitTest = function () {
         }
       }
 
-      // Show modal
       const modalEl = document.getElementById("successModal");
       const modal = new bootstrap.Modal(modalEl);
       modal.show();
 
-      // Auto close after 3 seconds and reset to subject selection
       setTimeout(() => {
         const inst = bootstrap.Modal.getInstance(modalEl);
         if (inst) inst.hide();
@@ -406,7 +416,6 @@ window.resetTest = function () {
   location.reload();
 };
 
-// Keep this listener in case user closes modal manually (X button)
 document.addEventListener("DOMContentLoaded", () => {
   const successModalEl = document.getElementById("successModal");
 
@@ -416,38 +425,28 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function resetToSubjectSelection() {
-  // Clear chapters & topics
   document.getElementById("chapters-container").innerHTML = "";
 
-  // Reset subject buttons UI
-  document.querySelectorAll(".subject-btn").forEach(btn => {
+  document.querySelectorAll(".subject-btn").forEach((btn) => {
     btn.classList.remove("active", "btn-primary");
     btn.classList.add("btn-outline-primary");
   });
 
-  // Reset JS state
   currentSubjectId = null;
   selectedTopicsByChapter = {};
   lastQuizMeta = null;
 
-  // ✅ IMPORTANT: Clear gap filters after completing flow
-  // so student returns to normal subject selection experience.
   GAP_FILTERS = { subject_id: null, chapter_id: null, allowed_topic_ids: null };
 
-  // Optional: scroll user back to top
   window.scrollTo({ top: 0, behavior: "smooth" });
 
-  // ✅ Also clean URL params (subject/chapter/topics) so page behaves normally next
   try {
     const url = new URL(window.location.href);
     url.searchParams.delete("subject");
     url.searchParams.delete("chapter");
     url.searchParams.delete("topics");
     window.history.replaceState({}, "", url.toString());
-  } catch (_) {
-    // ignore
-  }
+  } catch (_) {}
 
-  // Reload subjects list (so user can pick anything after deep link)
   loadSubjects();
 }

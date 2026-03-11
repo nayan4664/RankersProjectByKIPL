@@ -1,6 +1,42 @@
 let currentStep = 1;
 const totalSteps = 4;
 
+// Helper function to show inline error
+function showFieldError(fieldId, message) {
+  const field = document.getElementById(fieldId);
+  const errorDiv = document.getElementById(fieldId + 'Error');
+  
+  if (field) {
+    field.classList.add('is-invalid');
+  }
+  
+  if (errorDiv) {
+    errorDiv.textContent = message;
+    errorDiv.style.display = 'block';
+  }
+}
+
+// Helper function to clear inline error
+function clearFieldError(fieldId) {
+  const field = document.getElementById(fieldId);
+  const errorDiv = document.getElementById(fieldId + 'Error');
+  
+  if (field) {
+    field.classList.remove('is-invalid');
+  }
+  
+  if (errorDiv) {
+    errorDiv.textContent = '';
+    errorDiv.style.display = 'none';
+  }
+}
+
+// Helper function to clear all inline errors
+function clearAllFieldErrors() {
+  const fieldIds = ['fullName', 'dateOfBirth', 'gender', 'phone', 'email', 'city', 'state', 'pincode', 'class', 'board', 'schoolName', 'password', 'confirmPassword'];
+  fieldIds.forEach(id => clearFieldError(id));
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   updateProgress();
 
@@ -11,21 +47,122 @@ document.addEventListener("DOMContentLoaded", function () {
   const phoneEl = document.getElementById("phone");
   if (phoneEl) {
     phoneEl.addEventListener("input", function () {
+      // Clear any previous error when user starts typing
+      clearFieldError('phone');
       this.value = this.value.replace(/\D/g, "").slice(0, 10);
+    });
+    
+    // Check if phone already exists when user leaves the field
+    phoneEl.addEventListener("blur", async function () {
+      const phone = this.value.trim();
+      if (phone.length === 10) {
+        await checkPhoneExists(phone);
+      }
     });
   }
 
   const pincodeEl = document.getElementById("pincode");
   if (pincodeEl) {
     pincodeEl.addEventListener("input", function () {
+      clearFieldError('pincode');
       this.value = this.value.replace(/\D/g, "").slice(0, 6);
+    });
+  }
+  
+  // Full name validation - no numbers allowed
+  const fullNameEl = document.getElementById("fullName");
+  if (fullNameEl) {
+    fullNameEl.addEventListener("input", function () {
+      clearFieldError('fullName');
+      // Allow only letters, spaces, dots, and hyphens
+      this.value = this.value.replace(/[0-9]/g, "");
+    });
+  }
+  
+  // Email validation - check if already exists
+  const emailEl = document.getElementById("email");
+  if (emailEl) {
+    emailEl.addEventListener("input", function () {
+      clearFieldError('email');
+    });
+    
+    emailEl.addEventListener("blur", async function () {
+      const email = this.value.trim();
+      if (email && email.includes("@")) {
+        await checkEmailExists(email);
+      }
+    });
+  }
+  
+  // City validation - no numbers
+  const cityEl = document.getElementById("city");
+  if (cityEl) {
+    cityEl.addEventListener("input", function () {
+      clearFieldError('city');
+      // Allow only letters and spaces
+      this.value = this.value.replace(/[0-9]/g, "");
+    });
+  }
+  
+  // Date of Birth validation - no future dates
+  const dobEl2 = document.getElementById("dateOfBirth");
+  if (dobEl2) {
+    dobEl2.addEventListener("change", function () {
+      clearFieldError('dateOfBirth');
+      const selectedDate = new Date(this.value);
+      const today = new Date();
+      today.setHours(23, 59, 59, 999); // End of today
+      
+      if (selectedDate > today) {
+        showFieldError('dateOfBirth', 'Date of Birth cannot be in the future');
+        this.value = '';
+      }
     });
   }
 });
 
+// Function to check if phone already exists
+async function checkPhoneExists(phone) {
+  try {
+    const response = await fetch(`/auth/check-phone-exists/?phone=${encodeURIComponent(phone)}`);
+    const data = await response.json();
+    
+    if (data.exists) {
+      showFieldError('phone', 'Phone Number Already Registered');
+      return true;
+    } else {
+      clearFieldError('phone');
+      return false;
+    }
+  } catch (e) {
+    console.error('Error checking phone:', e);
+    return false;
+  }
+}
+
+// Function to check if email already exists
+async function checkEmailExists(email) {
+  try {
+    const response = await fetch(`/auth/check-email-exists/?email=${encodeURIComponent(email)}`);
+    const data = await response.json();
+    
+    if (data.exists) {
+      showFieldError('email', 'Email Id Already Registered');
+      return true;
+    } else {
+      clearFieldError('email');
+      return false;
+    }
+  } catch (e) {
+    console.error('Error checking email:', e);
+    return false;
+  }
+}
+
 function updateProgress() {
   const progressPercentage = ((currentStep - 1) / (totalSteps - 1)) * 100;
-  document.getElementById("progressFill").style.width = progressPercentage + "%";
+  document.getElementById("progressFill").style.width =
+    progressPercentage + "%";
 
   for (let i = 1; i <= totalSteps; i++) {
     const stepIndicator = document.getElementById("stepIndicator" + i);
@@ -72,94 +209,182 @@ function validateStep1() {
   const fullName = (document.getElementById("fullName")?.value || "").trim();
   const dateOfBirth = document.getElementById("dateOfBirth")?.value || "";
   const gender = document.getElementById("gender")?.value || "";
+  let isValid = true;
 
   if (!fullName) {
-    alert("Please enter your full name");
-    return false;
+    showFieldError('fullName', 'Please enter your full name');
+    isValid = false;
+  } else if (/\d/.test(fullName)) {
+    showFieldError('fullName', 'Name should not contain numbers');
+    isValid = false;
+  } else {
+    clearFieldError('fullName');
   }
+
   if (!dateOfBirth) {
-    alert("Please select your date of birth");
-    return false;
+    showFieldError('dateOfBirth', 'Please select your date of birth');
+    isValid = false;
+  } else {
+    const selectedDate = new Date(dateOfBirth);
+    const today = new Date();
+    if (selectedDate > today) {
+      showFieldError('dateOfBirth', 'Date of Birth cannot be in the future');
+      isValid = false;
+    } else {
+      clearFieldError('dateOfBirth');
+    }
   }
+
   if (!gender) {
-    alert("Please select your gender");
-    return false;
+    showFieldError('gender', 'Please select your gender');
+    isValid = false;
+  } else {
+    clearFieldError('gender');
   }
-  return true;
+
+  return isValid;
 }
 
-function validateStep2() {
+async function validateStep2() {
   const phone = (document.getElementById("phone")?.value || "").trim();
   const email = (document.getElementById("email")?.value || "").trim();
   const city = (document.getElementById("city")?.value || "").trim();
-  const state = (document.getElementById("state")?.value || "").trim();
+  const state = document.getElementById("state")?.value || "";
   const pincode = (document.getElementById("pincode")?.value || "").trim();
+  let isValid = true;
 
-  if (phone.length !== 10) {
-    alert("Please enter a valid 10-digit phone number");
-    return false;
+  // Phone validation
+  if (!phone) {
+    showFieldError('phone', 'Please enter your phone number');
+    isValid = false;
+  } else if (phone.length !== 10) {
+    showFieldError('phone', 'Please enter a valid 10-digit phone number');
+    isValid = false;
+  } else {
+    // Check if phone already exists
+    const phoneExists = await checkPhoneExists(phone);
+    if (phoneExists) {
+      isValid = false;
+    }
   }
-  if (!email || !email.includes("@")) {
-    alert("Please enter a valid email address");
-    return false;
+
+  // Email validation
+  if (!email) {
+    showFieldError('email', 'Please enter your email address');
+    isValid = false;
+  } else if (!email.includes("@") || !email.includes(".")) {
+    showFieldError('email', 'Please enter a valid email address');
+    isValid = false;
+  } else {
+    // Check if email already exists
+    const emailExists = await checkEmailExists(email);
+    if (emailExists) {
+      isValid = false;
+    }
   }
+
+  // City validation
   if (!city) {
-    alert("Please enter your city");
-    return false;
+    showFieldError('city', 'Please enter your city');
+    isValid = false;
+  } else if (/\d/.test(city)) {
+    showFieldError('city', 'City should not contain numbers');
+    isValid = false;
+  } else {
+    clearFieldError('city');
   }
+
+  // State validation
   if (!state) {
-    alert("Please enter your state");
-    return false;
+    showFieldError('state', 'Please select your state');
+    isValid = false;   
+  } else {
+    clearFieldError('state');
   }
-  if (pincode.length !== 6) {
-    alert("Please enter a valid 6-digit pincode");
-    return false;
+
+  // Pincode validation
+  if (!pincode) {
+    showFieldError('pincode', 'Please enter your pincode');
+    isValid = false;
+  } else if (pincode.length !== 6) {
+    showFieldError('pincode', 'Please enter a valid 6-digit pincode');
+    isValid = false;
+  } else {
+    clearFieldError('pincode');
   }
-  return true;
+
+  return isValid;
 }
 
 function validateStep3() {
   const classGrade = document.getElementById("class")?.value || "";
   const board = document.getElementById("board")?.value || "";
-  const schoolName = (document.getElementById("schoolName")?.value || "").trim();
+  const schoolName = (
+    document.getElementById("schoolName")?.value || ""
+  ).trim();
+  let isValid = true;
 
   const selectedExams = [];
   if (document.getElementById("examJee")?.checked) selectedExams.push("JEE");
-  if (document.getElementById("examMhcet")?.checked) selectedExams.push("MHTCET");
+  if (document.getElementById("examMhcet")?.checked)
+    selectedExams.push("MHTCET");
   if (document.getElementById("examNeet")?.checked) selectedExams.push("NEET");
 
   if (!classGrade) {
-    alert("Please select your class");
-    return false;
+    showFieldError('class', 'Please select your class');
+    isValid = false;
+  } else {
+    clearFieldError('class');
   }
+
   if (!board) {
-    alert("Please select your board");
-    return false;
+    showFieldError('board', 'Please select your board');
+    isValid = false;
+  } else {
+    clearFieldError('board');
   }
+
   if (!schoolName) {
-    alert("Please enter your school name");
-    return false;
+    showFieldError('schoolName', 'Please enter your school name');
+    isValid = false;
+  } else {
+    clearFieldError('schoolName');
   }
+
   if (selectedExams.length === 0) {
-    alert("Please select at least one interested exam");
-    return false;
+    Swal.fire({ icon: "warning", title: "Validation Error", text: "Please select at least one interested exam" });
+    isValid = false;
   }
-  return true;
+  return isValid;
 }
 
 function validateStep4() {
   const password = document.getElementById("password")?.value || "";
-  const confirmPassword = document.getElementById("confirmPassword")?.value || "";
+  const confirmPassword =
+    document.getElementById("confirmPassword")?.value || "";
+  let isValid = true;
 
-  if (password.length < 6) {
-    alert("Password must be at least 6 characters");
-    return false;
+  if (!password) {
+    showFieldError('password', 'Please enter a password');
+    isValid = false;
+  } else if (password.length < 6) {
+    showFieldError('password', 'Password must be at least 6 characters');
+    isValid = false;
+  } else {
+    clearFieldError('password');
   }
-  if (password !== confirmPassword) {
-    alert("Passwords do not match");
-    return false;
+
+  if (!confirmPassword) {
+    showFieldError('confirmPassword', 'Please confirm your password');
+    isValid = false;
+  } else if (password !== confirmPassword) {
+    showFieldError('confirmPassword', 'Passwords do not match');
+    isValid = false;
+  } else {
+    clearFieldError('confirmPassword');
   }
-  return true;
+
+  return isValid;
 }
 
 function nextStep() {
@@ -180,16 +405,10 @@ function previousStep() {
     currentStep--;
     updateProgress();
   } else {
-    // If you're serving this JS as a Django template, this line works:
     window.location.href = "{% url 'login' %}";
-    // If it's a static JS file, replace with a hard path, e.g.:
-    // window.location.href = "/auth/login/";
   }
 }
 
-// =====================================================
-// ✅ CSRF + POST helper (for Django OTP endpoints)
-// =====================================================
 function getCookie(name) {
   let cookieValue = null;
   if (document.cookie && document.cookie !== "") {
@@ -222,11 +441,6 @@ async function postForm(url, payloadObj) {
   return data;
 }
 
-// =====================================================
-// ✅ OTP Registration (PHONE ONLY)
-// - Phone OTP: send + verify with backend endpoints
-// - OTP length enforced as 4 digits
-// =====================================================
 document.addEventListener("DOMContentLoaded", function () {
   const sendPhoneOtpBtn = document.getElementById("sendPhoneOtpBtn");
   const phoneOtpSection = document.getElementById("phoneOtpSection");
@@ -237,7 +451,6 @@ document.addEventListener("DOMContentLoaded", function () {
   let phoneOtpSent = false;
   let phoneVerified = false;
 
-  // Restrict OTP input to digits only (4 digits)
   if (phoneOtp) {
     phoneOtp.addEventListener("input", function () {
       this.value = this.value.replace(/\D/g, "").slice(0, 4);
@@ -251,7 +464,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (sendPhoneOtpBtn) {
       sendPhoneOtpBtn.disabled = false;
-      sendPhoneOtpBtn.innerHTML = '<i class="bi bi-phone me-2"></i>Send Phone OTP';
+      sendPhoneOtpBtn.innerHTML =
+        '<i class="bi bi-phone me-2"></i>Send Phone OTP';
       sendPhoneOtpBtn.classList.remove("btn-success-custom");
       sendPhoneOtpBtn.classList.add("btn-primary-custom");
     }
@@ -273,9 +487,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
       try {
         if (!phoneOtpSent) {
-          // SEND OTP
           if (phone.length !== 10) {
-            alert("Please enter a valid 10-digit phone number");
+            showFieldError('phone', 'Please enter a valid 10-digit phone number');
+            return;
+          }
+
+          // Check if phone already exists before sending OTP
+          const phoneExists = await checkPhoneExists(phone);
+          if (phoneExists) {
             return;
           }
 
@@ -284,49 +503,114 @@ document.addEventListener("DOMContentLoaded", function () {
           if (phoneOtpSection) phoneOtpSection.style.display = "block";
           phoneOtpSent = true;
 
-          sendPhoneOtpBtn.innerHTML = '<i class="bi bi-shield-check me-2"></i>Verify Phone OTP';
+          sendPhoneOtpBtn.innerHTML =
+            '<i class="bi bi-shield-check me-2"></i>Verify Phone OTP';
           sendPhoneOtpBtn.classList.remove("btn-primary-custom");
           sendPhoneOtpBtn.classList.add("btn-success-custom");
         } else {
-          // VERIFY OTP
           const otp = (phoneOtp?.value || "").trim();
 
           if (otp.length !== 4) {
-            alert("Please enter 4-digit phone OTP");
+            Swal.fire({ icon: "warning", title: "Validation Error", text: "Please enter 4-digit phone OTP" });
             return;
           }
 
           await postForm("/auth/verify-register-phone-otp/", { phone, otp });
 
           phoneVerified = true;
-          sendPhoneOtpBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Phone Verified';
+          sendPhoneOtpBtn.innerHTML =
+            '<i class="bi bi-check-circle me-2"></i>Phone Verified';
           sendPhoneOtpBtn.disabled = true;
 
           if (phoneInput) phoneInput.readOnly = true;
           if (phoneOtp) phoneOtp.readOnly = true;
         }
       } catch (e) {
-        alert(e.message || "Something went wrong");
+        Swal.fire({ icon: "error", title: "Error", text: e.message || "Something went wrong" });
       }
     });
   }
 
-  // ✅ Enforce PHONE OTP verification before final submit
   const regForm = document.getElementById("registrationForm");
   if (regForm) {
-    regForm.addEventListener("submit", function (e) {
+    regForm.addEventListener("submit", async function (e) {
+      // Prevent default form submission (page refresh)
+      e.preventDefault();
+      
+      // First validate step 4
       if (!validateStep4()) {
-        e.preventDefault();
         return;
       }
-      if (!validateStep1() || !validateStep2() || !validateStep3()) {
-        e.preventDefault();
+      
+      // Validate all steps
+      const step1Valid = validateStep1();
+      const step2Valid = await validateStep2();
+      const step3Valid = validateStep3();
+      
+      if (!step1Valid || !step2Valid || !step3Valid) {
+        // Navigate to the step with error
+        if (!step1Valid) {
+          currentStep = 1;
+          updateProgress();
+        } else if (!step2Valid) {
+          currentStep = 2;
+          updateProgress();
+        } else if (!step3Valid) {
+          currentStep = 3;
+          updateProgress();
+        }
         return;
       }
+      
       if (!phoneVerified) {
-        e.preventDefault();
-        alert("Please verify your phone number using OTP before registration.");
+        Swal.fire({ icon: "warning", title: "Verification Required", text: "Please verify your phone number using OTP before registration." });
         return;
+      }
+      
+      // All validations passed - submit form via AJAX
+      const formData = new FormData(regForm);
+      
+      try {
+        const response = await fetch("{% url 'register' %}", {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+          }
+        });
+        
+        const data = await response.json().catch(() => ({}));
+        
+        if (response.ok) {
+          // Success - redirect to login
+          Swal.fire({
+            icon: 'success',
+            title: 'Registration Successful',
+            text: 'Your account has been created. Please login.',
+            timer: 2000,
+            showConfirmButton: false
+          }).then(() => {
+            window.location.href = "{% url 'login' %}";
+          });
+        } else {
+          // Server returned error
+          const errorMsg = data.msg || 'Registration failed. Please try again.';
+          
+          // Check if it's a duplicate error and show inline
+          if (errorMsg.toLowerCase().includes('phone')) {
+            showFieldError('phone', 'Phone Number Already Registered');
+            currentStep = 2;
+            updateProgress();
+          } else if (errorMsg.toLowerCase().includes('email')) {
+            showFieldError('email', 'Email Id Already Registered');
+            currentStep = 2;
+            updateProgress();
+          } else {
+            Swal.fire({ icon: 'error', title: 'Error', text: errorMsg });
+          }
+        }
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Error', text: 'Something went wrong. Please try again.' });
       }
     });
   }

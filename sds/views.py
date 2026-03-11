@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from decimal import Decimal, ROUND_HALF_UP
 from django.db.models import Avg, FloatField, OuterRef, Subquery, Value, DecimalField, Count, Prefetch
 from django.db.models.functions import Coalesce, Cast
@@ -38,12 +39,14 @@ from zoneinfo import ZoneInfo
 from .models import *
 
 
-# =====================================================
-# LOGIN / LOGOUT (unchanged)
-# =====================================================
+# Login and Logout Views
 
 @csrf_protect
 def login_view(request):
+    # Configuration for brute force protection
+    MAX_LOGIN_ATTEMPTS = getattr(settings, 'MAX_LOGIN_ATTEMPTS', 5)
+    LOCKOUT_DURATION_SECONDS = getattr(settings, 'LOGIN_LOCKOUT_SECONDS', 900)  # 15 minutes
+    
     if request.method == "POST":
         identifier = request.POST.get("username")
         password = request.POST.get("password")
@@ -53,18 +56,61 @@ def login_view(request):
             messages.error(request, "All fields are required")
             return redirect("login")
 
+        # Check if IP is locked out
+        ip_key = f"login_ip:{request.META.get('REMOTE_ADDR', 'unknown')}"
+        ip_data = _cache_get(ip_key)
+        if ip_data and ip_data.get('locked', False):
+            lockout_end = ip_data.get('lockout_end', 0)
+            from django.utils import timezone
+            now = timezone.now().timestamp()
+            if lockout_end > now:
+                remaining = int(lockout_end - now)
+                minutes = remaining // 60
+                seconds = remaining % 60
+                messages.error(request, f"Too many failed attempts. Please try again in {minutes} minutes {seconds} seconds.")
+                return redirect("login")
+            else:
+                # Lockout expired, reset
+                cache.delete(ip_key)
+
+        # Check if username is locked out
+        username_key = f"login_attempts:{identifier.lower()}"
+        attempt_data = _cache_get(username_key)
+        if attempt_data and attempt_data.get('locked', False):
+            lockout_end = attempt_data.get('lockout_end', 0)
+            from django.utils import timezone
+            now = timezone.now().timestamp()
+            if lockout_end > now:
+                remaining = int(lockout_end - now)
+                minutes = remaining // 60
+                seconds = remaining % 60
+                messages.error(request, f"Account temporarily locked due to too many failed attempts. Please try again in {minutes} minutes {seconds} seconds.")
+                return redirect("login")
+            else:
+                # Lockout expired, reset
+                cache.delete(username_key)
+                attempt_data = None
+
         try:
             user_obj = User.objects.get(Q(username=identifier) | Q(email=identifier))
         except User.DoesNotExist:
+            # Increment failed attempts for IP
+            _increment_failed_attempts(request, identifier, ip_key, ip_data, username_key, attempt_data)
             messages.error(request, "Invalid credentials")
             return redirect("login")
 
         user = authenticate(request, username=user_obj.username, password=password)
 
         if not user or not user.is_active:
+            # Increment failed attempts
+            _increment_failed_attempts(request, identifier, ip_key, ip_data, username_key, attempt_data)
             messages.error(request, "Invalid credentials")
             return redirect("login")
 
+        # Successful login - clear failed attempts
+        cache.delete(username_key)
+        cache.delete(ip_key)
+        
         login(request, user)
 
         if role == "Student":
@@ -88,14 +134,45 @@ def login_view(request):
     return render(request, "login.html")
 
 
+def _increment_failed_attempts(request, identifier, ip_key, ip_data, username_key, attempt_data):
+    """Increment failed login attempts and lock if threshold exceeded."""
+    MAX_LOGIN_ATTEMPTS = getattr(request, 'MAX_LOGIN_ATTEMPTS', 5)
+    LOCKOUT_DURATION_SECONDS = getattr(request, 'LOGIN_LOCKOUT_SECONDS', 900)
+    
+    from django.utils import timezone
+    now = timezone.now().timestamp()
+    
+    # Get current attempt counts
+    ip_attempts = ip_data.get('attempts', 0) if ip_data else 0
+    username_attempts = attempt_data.get('attempts', 0) if attempt_data else 0
+    
+    # Increment attempts
+    ip_attempts += 1
+    username_attempts += 1
+    
+    # Check if should lock
+    ip_locked = ip_attempts >= MAX_LOGIN_ATTEMPTS
+    username_locked = username_attempts >= MAX_LOGIN_ATTEMPTS
+    
+    if ip_locked:
+        lockout_end = now + LOCKOUT_DURATION_SECONDS
+        _cache_set(ip_key, {'attempts': ip_attempts, 'locked': True, 'lockout_end': lockout_end}, LOCKOUT_DURATION_SECONDS)
+    else:
+        _cache_set(ip_key, {'attempts': ip_attempts, 'locked': False}, LOCKOUT_DURATION_SECONDS)
+    
+    if username_locked:
+        lockout_end = now + LOCKOUT_DURATION_SECONDS
+        _cache_set(username_key, {'attempts': username_attempts, 'locked': True, 'lockout_end': lockout_end}, LOCKOUT_DURATION_SECONDS)
+    else:
+        _cache_set(username_key, {'attempts': username_attempts, 'locked': False}, LOCKOUT_DURATION_SECONDS)
+
+
 def logout_view(request):
     logout(request)
     return redirect("login")
 
 
-# =====================================================
-# COMMON HELPERS
-# =====================================================
+# Common Helper Functions
 
 def _normalize_phone(phone: str) -> str:
     """Keep last 10 digits."""
@@ -122,17 +199,16 @@ def _msg91_send_otp(phone_10: str, template_id: str, params: dict | None = None)
     import logging
     logger = logging.getLogger(__name__)
     
-    # Try the primary API endpoint (v5)
+    
     url = "https://control.msg91.com/api/v5/otp"
     
-    # Build the mobile number with country code
+    
     mobile_with_cc = _msg91_mobile(phone_10)
     
-    # Prepare the payload - MSG91 v5 expects variables in a specific format
-    # The template should have {{1}} or {{param}} placeholders
+    
     payload = {}
     if params:
-        # Convert params dict to numbered variables for MSG91
+        
         for i, (key, value) in enumerate(params.items(), start=1):
             payload[f'var{i}'] = value
 
@@ -142,7 +218,7 @@ def _msg91_send_otp(phone_10: str, template_id: str, params: dict | None = None)
         "template_id": template_id,
     }
     
-    # Add optional parameters
+    
     if hasattr(settings, 'MSG91_OTP_EXPIRY_MINUTES'):
         query["otp_expiry"] = settings.MSG91_OTP_EXPIRY_MINUTES
     
@@ -214,7 +290,7 @@ def _is_msg91_verified(resp: dict) -> bool:
     s = str(resp.get("status", "")).lower()
     msg = str(resp.get("message", "")).lower()
 
-    # Common patterns: type=success, message=OTP verified, status=success, etc.
+   
     if t in ("success", "verified", "ok"):
         return True
     if s in ("success", "verified", "ok"):
@@ -222,17 +298,14 @@ def _is_msg91_verified(resp: dict) -> bool:
     if "verified" in msg and "not" not in msg:
         return True
 
-    # If response includes an explicit error signal, treat as failure
+    
     if t in ("error", "failure", "failed") or s in ("error", "failure", "failed"):
         return False
 
-    # Conservative fallback: if it doesn't look like success, fail
     return False
 
 
-# =====================================================
-# OTP: LOGIN (MSG91 LOGIN TEMPLATE)
-# =====================================================
+# OTP login ( MSG91 Template )
 
 @require_POST
 @csrf_protect
@@ -270,7 +343,7 @@ def send_login_otp(request):
         _msg91_send_otp(
             phone,
             template_id=settings.MSG91_TEMPLATE_LOGIN,
-            params={"Param1": "login"}  # keep if your template expects variables; else {}.
+            params={"Param1": "login"} 
         )
     except Exception as e:
         cache.delete(key)
@@ -330,9 +403,7 @@ def verify_login_otp(request):
     return JsonResponse({"ok": True, "redirect": "/dashboard/admin-dashboard/"})
 
 
-# =====================================================
-# OTP: REGISTRATION PHONE VERIFY (MSG91 GENERAL TEMPLATE)
-# =====================================================
+# OTP Registration (MSG91)
 
 @require_POST
 @csrf_protect
@@ -350,7 +421,7 @@ def send_register_phone_otp(request):
         _msg91_send_otp(
             phone,
             template_id=settings.MSG91_TEMPLATE_GENERAL,
-            params={"Param1": "register"}  # keep if your template expects variables; else {}
+            params={"Param1": "register"} 
         )
     except Exception as e:
         cache.delete(key)
@@ -401,9 +472,7 @@ def verify_register_phone_otp(request):
     return JsonResponse({"ok": True, "msg": "Phone verified"})
 
 
-# =====================================================
-# OTP: PASSWORD RESET (MSG91 GENERAL TEMPLATE)
-# =====================================================
+#OTP Reset Password
 
 @require_POST
 @csrf_protect
@@ -433,7 +502,7 @@ def send_reset_otp(request):
         _msg91_send_otp(
             phone,
             template_id=settings.MSG91_TEMPLATE_GENERAL,
-            params={"Param1": "reset"}  # keep if your template expects variables; else {}
+            params={"Param1": "reset"} 
         )
     except Exception as e:
         cache.delete(key)
@@ -512,9 +581,7 @@ def set_new_password(request):
     return JsonResponse({"ok": True, "msg": "Password updated successfully. Please login."})
 
 
-# =====================================================
-# OTP: STUDY MATERIAL DOWNLOAD (MSG91)
-# =====================================================
+# OTP Study Material Download
 
 @require_POST
 @csrf_protect
@@ -526,11 +593,11 @@ def send_study_download_otp(request):
     import logging
     logger = logging.getLogger(__name__)
     
-    # Log incoming request
+    
     logger.info(f"Study download OTP request received")
     logger.info(f"POST data: {dict(request.POST)}")
     
-    # Log MSG91 configuration
+   
     logger.info(f"MSG91_AUTH_KEY present: {hasattr(settings, 'MSG91_AUTH_KEY')}")
     logger.info(f"MSG91_TEMPLATE_LOGIN: {getattr(settings, 'MSG91_TEMPLATE_LOGIN', 'NOT SET')}")
     logger.info(f"MSG91_TEMPLATE_GENERAL: {getattr(settings, 'MSG91_TEMPLATE_GENERAL', 'NOT SET')}")
@@ -543,16 +610,16 @@ def send_study_download_otp(request):
         logger.warning(f"Invalid phone length: {phone}")
         return JsonResponse({"success": False, "error": "Enter a valid 10-digit mobile number"}, status=400)
 
-    # Store session data for later verification
+    
     key = f"otp:study_download:{phone}"
     ttl = getattr(settings, "OTP_EXPIRY_SECONDS", 600)
     
     _cache_set(key, {"attempts": 0}, ttl)
 
-    # Use the dedicated study OTP template ID
+    
     template_id = getattr(settings, "MSG91_STUDY_OTP_TEMPLATE_ID", None)
     if not template_id:
-        # Fallback to general template if study template not defined
+        
         template_id = settings.MSG91_TEMPLATE_GENERAL
     
     logger.info(f"Sending study download OTP to {phone} with template {template_id}")
@@ -594,11 +661,11 @@ def verify_study_download_otp(request):
     if not otp_in:
         return JsonResponse({"success": False, "error": "OTP is required"}, status=400)
 
-    # Normalize grade and board
+    
     grade_normalized = grade.upper().replace("TH", "").replace("TH", "") if grade else ""
     board_normalized = board.upper()
     
-    # Further normalize grade
+   
     try:
         grade_num = int(grade_normalized)
         if grade_num in [10, 12]:
@@ -608,7 +675,7 @@ def verify_study_download_otp(request):
     except (ValueError, TypeError):
         grade_normalized = ""
     
-    # Normalize board
+    
     if "CBSE" in board_normalized:
         board_normalized = "CBSE"
     elif "STATE" in board_normalized:
@@ -639,7 +706,7 @@ def verify_study_download_otp(request):
         cache.set(key, data, getattr(settings, "OTP_EXPIRY_SECONDS", 600))
         return JsonResponse({"success": False, "error": "Incorrect OTP"}, status=400)
 
-    # Determine redirect URL based on grade and board
+    
     redirect_url = ""
     
     if grade_normalized == "10" and board_normalized == "STATE":
@@ -654,15 +721,13 @@ def verify_study_download_otp(request):
         cache.delete(key)
         return JsonResponse({"success": False, "error": "Invalid grade/board combination. Only 10th and 12th (State/CBSE) are supported."}, status=400)
 
-    # Clear the OTP cache
+    
     cache.delete(key)
     
     return JsonResponse({"success": True, "redirect_url": redirect_url})
 
 
-# =====================================================
-# REGISTRATION (PUBLIC STUDENT)
-# =====================================================
+# Registration External Students
 
 def _normalize_gender(val: str) -> str:
     val = (val or "").strip().lower()
@@ -746,9 +811,47 @@ def _is_phone_taken(phone10: str) -> bool:
     )
 
 
+# API endpoint to check if phone number is already registered
+@require_GET
+@csrf_protect
+def check_phone_exists(request):
+    """
+    Check if phone number is already registered in the system.
+    Returns JSON response indicating if phone exists.
+    """
+    phone = _normalize_phone(request.GET.get("phone", ""))
+    
+    if len(phone) != 10:
+        return JsonResponse({"exists": False, "msg": "Invalid phone number format"}, status=400)
+    
+    exists = _is_phone_taken(phone)
+    return JsonResponse({"exists": exists, "msg": "Phone Number Already Registered" if exists else ""})
+
+
+# API endpoint to check if email is already registered
+@require_GET
+@csrf_protect
+def check_email_exists(request):
+    """
+    Check if email is already registered in the system.
+    Returns JSON response indicating if email exists.
+    """
+    email = _normalize_email(request.GET.get("email", ""))
+    
+    if not email or "@" not in email:
+        return JsonResponse({"exists": False, "msg": "Invalid email format"}, status=400)
+    
+    exists = _is_email_taken(email)
+    return JsonResponse({"exists": exists, "msg": "Email Id Already Registered" if exists else ""})
+
+
+@csrf_protect
 @csrf_protect
 @transaction.atomic
 def register_student(request):
+    # Check if it's an AJAX request
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    
     if request.method == "POST":
         full_name = (request.POST.get("fullName") or "").strip()
         dob = request.POST.get("dateOfBirth")
@@ -773,57 +876,80 @@ def register_student(request):
 
         # ---- validations ----
         if not full_name or not email or not phone or not school or not grade or not board:
-            messages.error(request, "Please fill all required fields")
+            error_msg = "Please fill all required fields"
+            if is_ajax:
+                return JsonResponse({"ok": False, "msg": error_msg}, status=400)
+            messages.error(request, error_msg)
             return redirect("register")
 
         if len(phone) != 10 or not phone.isdigit():
-            messages.error(request, "Please enter a valid 10-digit phone number")
+            error_msg = "Please enter a valid 10-digit phone number"
+            if is_ajax:
+                return JsonResponse({"ok": False, "msg": error_msg, "field": "phone"}, status=400)
+            messages.error(request, error_msg)
             return redirect("register")
 
         if "@" not in email:
-            messages.error(request, "Please enter a valid email address")
+            error_msg = "Please enter a valid email address"
+            if is_ajax:
+                return JsonResponse({"ok": False, "msg": error_msg, "field": "email"}, status=400)
+            messages.error(request, error_msg)
             return redirect("register")
 
         if not exams:
-            messages.error(request, "Please select at least one interested exam")
+            error_msg = "Please select at least one interested exam"
+            if is_ajax:
+                return JsonResponse({"ok": False, "msg": error_msg}, status=400)
+            messages.error(request, error_msg)
             return redirect("register")
 
         if not password or len(password) < 6:
-            messages.error(request, "Password must be at least 6 characters")
+            error_msg = "Password must be at least 6 characters"
+            if is_ajax:
+                return JsonResponse({"ok": False, "msg": error_msg, "field": "password"}, status=400)
+            messages.error(request, error_msg)
             return redirect("register")
 
         if password != confirm:
-            messages.error(request, "Passwords do not match")
+            error_msg = "Passwords do not match"
+            if is_ajax:
+                return JsonResponse({"ok": False, "msg": error_msg, "field": "confirmPassword"}, status=400)
+            messages.error(request, error_msg)
             return redirect("register")
 
-        # =====================================================
-        # ✅ OTP VERIFICATION CHECKS
-        # =====================================================
+        
         if not request.session.get("reg_phone_verified") or request.session.get("reg_phone") != phone:
-            messages.error(request, "Please verify your phone number using OTP")
+            error_msg = "Please verify your phone number using OTP"
+            if is_ajax:
+                return JsonResponse({"ok": False, "msg": error_msg}, status=400)
+            messages.error(request, error_msg)
             return redirect("register")
 
        
 
-        # =====================================================
-        # ✅ NEW: GLOBAL UNIQUE CHECK (EMAIL + PHONE)
-        # =====================================================
+        
         if _is_email_taken(email):
+            error_msg = "Email Id Already Registered"
+            if is_ajax:
+                return JsonResponse({"ok": False, "msg": error_msg, "field": "email"}, status=400)
             messages.error(request, "This email is already registered")
             return redirect("register")
 
         if _is_phone_taken(phone):
+            error_msg = "Phone Number Already Registered"
+            if is_ajax:
+                return JsonResponse({"ok": False, "msg": error_msg, "field": "phone"}, status=400)
             messages.error(request, "This phone number is already registered")
             return redirect("register")
 
-        # ---- create user ----
+   
         user = User.objects.create_user(
             username=email,
             email=email,
             password=password
         )
 
-        # ---- create student ----
+        
         Student.objects.create(
             user=user,
             student_name=full_name,
@@ -842,20 +968,23 @@ def register_student(request):
             interested_exams=exams,
         )
 
-        # clear OTP flags
+       
         request.session.pop("reg_phone_verified", None)
         request.session.pop("reg_phone", None)
         request.session.pop("reg_email_verified", None)
         request.session.pop("reg_email", None)
 
+        # For AJAX request, return success JSON
+        if is_ajax:
+            return JsonResponse({"ok": True, "msg": "Registration successful", "redirect": "/auth/login/"})
+        
         messages.success(request, "Account created successfully")
         return redirect("login")
 
     return render(request, "register.html")
 
-# =====================================================
-# USER MANAGEMENT
-# =====================================================
+
+# User Management
 
 @login_required
 def user_management(request):
@@ -867,31 +996,57 @@ def user_management(request):
       - students (queryset) => for your current template
       - students_grouped (dict) => if you want batch grouping later
     """
-    # Only superadmin and Admin role can access user management
+   
     if not (
         request.user.is_superuser
         or (hasattr(request.user, "teacheradmin") and request.user.teacheradmin.role == "Admin")
     ):
         return HttpResponseForbidden("Only admins can access user management.")
     
-    # Get base queryset
-    students = Student.objects.select_related("user").order_by("batch", "student_name")
+    # Order by student_name to ensure consistent ordering
+    students = Student.objects.select_related("user").order_by("-id")
     
-    # Group students by batch
+
     grouped = {}
     for s in students:
         grouped.setdefault(s.batch or "Unassigned", []).append(s)
     
-    # Admins see all teachers
+    
     teachers = TeacherAdmin.objects.select_related("user").order_by("role", "name")
+
+    # Pagination for students
+    student_items_per_page = 6
+    student_page_num = request.GET.get('student_page', 1)
+    student_paginator = Paginator(students, student_items_per_page)
+    try:
+        students_page = student_paginator.page(student_page_num)
+    except PageNotAnInteger:
+        students_page = student_paginator.page(1)
+    except EmptyPage:
+        students_page = student_paginator.page(student_paginator.num_pages)
+
+    # Pagination for teachers
+    teacher_items_per_page = 6
+    teacher_page_num = request.GET.get('teacher_page', 1)
+    teacher_paginator = Paginator(teachers, teacher_items_per_page)
+    try:
+        teachers_page = teacher_paginator.page(teacher_page_num)
+    except PageNotAnInteger:
+        teachers_page = teacher_paginator.page(1)
+    except EmptyPage:
+        teachers_page = teacher_paginator.page(teacher_paginator.num_pages)
 
     return render(
         request,
         "user-management.html",
         {
-            "students": students,               # ✅ required by your current HTML
-            "students_grouped": grouped,        # ✅ optional usage later
-            "teachers": teachers,
+            "students": students_page.object_list,              
+            "students_grouped": grouped,      
+            "teachers": teachers_page.object_list,
+            "students_page": students_page,
+            "teachers_page": teachers_page,
+            "total_students": students.count(),
+            "total_teachers": teachers.count(),
         },
     )
 
@@ -902,7 +1057,7 @@ def add_user(request):
     if request.method != "POST":
         return redirect("user-management")
 
-    # Only superadmin and Admin role can add users
+   
     if not (
         request.user.is_superuser
         or (hasattr(request.user, "teacheradmin") and request.user.teacheradmin.role == "Admin")
@@ -925,7 +1080,6 @@ def add_user(request):
         messages.error(request, "Please enter a valid 10-digit phone number.")
         return redirect("user-management")
 
-    # ✅ GLOBAL UNIQUE CHECKS
     if _is_email_taken(email):
         messages.error(request, "This email is already registered.")
         return redirect("user-management")
@@ -934,7 +1088,7 @@ def add_user(request):
         messages.error(request, "This phone number is already registered.")
         return redirect("user-management")
 
-    # existing duplicate prevention for user
+  
     if User.objects.filter(Q(username=username) | Q(email=email)).exists():
         messages.error(request, "Username or Email already exists")
         return redirect("user-management")
@@ -951,15 +1105,15 @@ def add_user(request):
         student_board = request.POST.get("board")
         student_batch = request.POST.get("batch") or "B1"
         
-        # For teachers, verify the student data matches their scope
+       
         if hasattr(request.user, "teacheradmin") and request.user.teacheradmin.role == "Teacher":
             ta = request.user.teacheradmin
-            # Check if teacher's scope is configured
+           
             if not _teacher_has_scope_config(ta):
                 messages.error(request, "Your profile does not have grade/board/batch configured. Please contact admin.")
                 return redirect("user-management")
             
-            # Normalize and compare
+           
             t_grade = _norm(ta.grade)
             t_board = _norm(ta.board)
             t_batch = _norm(ta.batch)
@@ -967,7 +1121,7 @@ def add_user(request):
             s_board = _norm(student_board)
             s_batch = _norm(student_batch)
             
-            # Check if student grade matches teacher's grade (using variants)
+          
             grade_matches = False
             for gv in grade_variants(ta.grade):
                 if _norm(gv) == s_grade:
@@ -980,7 +1134,7 @@ def add_user(request):
         
         Student.objects.create(
             user=user,
-            student_name=name,
+            student_name=request.POST.get("name"),
             contact=contact,
             email=email,
             school=request.POST.get("school"),
@@ -992,7 +1146,7 @@ def add_user(request):
         )
         messages.success(request, "Student added successfully")
     else:
-        # For adding teachers, only admin/superuser can do this
+       
         if not (request.user.is_superuser or (hasattr(request.user, "teacheradmin") and request.user.teacheradmin.role == "Admin")):
             messages.error(request, "Only admins can add teachers.")
             return redirect("user-management")
@@ -1016,14 +1170,12 @@ def add_user(request):
 
 
 
-# =====================================================
-# UPDATE (MODAL BASED)
-# =====================================================
+
 
 @login_required
 @require_POST
 def edit_student(request, id):
-    # Only superadmin and Admin role can edit students
+   
     if not (
         request.user.is_superuser
         or (hasattr(request.user, "teacheradmin") and request.user.teacheradmin.role == "Admin")
@@ -1032,18 +1184,18 @@ def edit_student(request, id):
     
     student = get_object_or_404(Student, id=id)
 
-    # Update Student model
+    
     student.student_name = request.POST.get("name")
     student.contact = request.POST.get("contact")
     student.email = request.POST.get("email")
     student.school = request.POST.get("school")
     student.board = request.POST.get("board")
     student.grade = request.POST.get("grade")
-    student.batch = request.POST.get("batch") or student.batch  # ✅ keep existing if missing
+    student.batch = request.POST.get("batch") or student.batch  
     student.gender = request.POST.get("gender")
     student.save()
 
-    # ✅ keep auth user in sync
+    
     if student.user:
         student.user.email = student.email
         student.user.save(update_fields=["email"])
@@ -1066,7 +1218,7 @@ def edit_teacher(request, id):
     new_username = (request.POST.get("username") or "").strip()
     new_email = (request.POST.get("email") or "").strip().lower()
 
-    # ✅ validate uniqueness if username/email changed
+   
     if new_username and new_username != teacher.user.username:
         if User.objects.filter(username=new_username).exclude(id=teacher.user.id).exists():
             messages.error(request, "Username already exists")
@@ -1077,7 +1229,7 @@ def edit_teacher(request, id):
             messages.error(request, "Email already exists")
             return redirect("user-management")
 
-    # Update TeacherAdmin model
+ 
     teacher.name = request.POST.get("name")
     teacher.username = new_username or teacher.username
     teacher.email = new_email or teacher.email
@@ -1090,7 +1242,7 @@ def edit_teacher(request, id):
     teacher.subjects = request.POST.get("subjects")
     teacher.save()
 
-    # ✅ keep auth user in sync
+   
     if teacher.user:
         if new_username:
             teacher.user.username = new_username
@@ -1100,27 +1252,6 @@ def edit_teacher(request, id):
         teacher.user.save()
 
     messages.success(request, "User updated successfully")
-    return redirect("user-management")
-
-
-# =====================================================
-# DELETE (REAL DB DELETE)
-# =====================================================
-
-@login_required
-@require_POST
-def delete_student(request, id):
-    # Only superadmin and Admin role can delete students
-    if not (
-        request.user.is_superuser
-        or (hasattr(request.user, "teacheradmin") and request.user.teacheradmin.role == "Admin")
-    ):
-        return HttpResponseForbidden("Only admins can delete students.")
-    
-    student = get_object_or_404(Student, id=id)
-    
-    student.user.delete()
-    messages.success(request, "Student deleted successfully")
     return redirect("user-management")
 
 
@@ -1138,10 +1269,6 @@ def delete_teacher(request, id):
     messages.success(request, "User deleted successfully")
     return redirect("user-management")
 
-
-# =====================================================
-# DASHBOARDS
-# =====================================================
 
 def normalize_board(board: str) -> str:
     return (board or "").strip().upper()
@@ -1186,19 +1313,16 @@ def student_dashboard(request):
     student_grade_key = normalize_grade(student.grade)
     student_board_key = normalize_board(student.board)
 
-    # ✅ IMPORTANT FIX: normalize grade/board when selecting subjects
     all_subjects = Subject.objects.all().order_by("name")
     subjects = [
         s for s in all_subjects
         if normalize_grade(s.grade) == student_grade_key and normalize_board(s.board) == student_board_key
     ]
 
-    # ---------- Overall progress ----------
     overall_obj = OverallCoverage.objects.filter(user=request.user).first()
     overall_percent = _to_decimal(overall_obj.overall_percent if overall_obj else "0.00")
     overall_angle = (overall_percent * Decimal("360") / Decimal("100")).quantize(Decimal("0.01"))
 
-    # ---------- total topics per subject ----------
     subject_ids = [s.id for s in subjects]
     topic_counts = (
         Topic.objects
@@ -1208,7 +1332,6 @@ def student_dashboard(request):
     )
     total_topics_by_subject = {row["chapter__subject_id"]: row["total"] for row in topic_counts}
 
-    # ---------- SubjectCoverage snapshots ----------
     coverages = SubjectCoverage.objects.filter(user=request.user, subject_id__in=subject_ids).select_related("subject")
     coverage_by_subject_id = {c.subject_id: c for c in coverages}
 
@@ -1247,7 +1370,6 @@ def student_dashboard(request):
             "bar_class": bar_class,
         })
 
-    # ---------- Strength / Focus + Weekly Focus ----------
     strength_chapters_count = 0
     focus_chapters_count = 0
     weekly_focus_items = []
@@ -1275,7 +1397,6 @@ def student_dashboard(request):
 
     weekly_focus_items = weekly_focus_items[:3]
 
-    # ---------- Average Score across all assessments ----------
     tests = UserTest.objects.filter(user=request.user).select_related("subject").order_by("created_at")
     test_subject_ids = list({t.subject_id for t in tests})
 
@@ -1300,11 +1421,6 @@ def student_dashboard(request):
         if scores else Decimal("0.00")
     )
 
-    # =====================================================
-    # ✅ NEW: ANALYTICS DATA
-    # =====================================================
-    
-    # ---------- Performance Trend (last 10 tests) ----------
     recent_tests = UserTest.objects.filter(
         user=request.user
     ).select_related("subject").order_by("created_at")[:10]
@@ -1316,14 +1432,12 @@ def student_dashboard(request):
         if total_t > 0:
             score = (len(test.correct_topics or []) / total_t) * 100
             trend_data.append(round(score, 1))
-            # Format date as short format
             trend_labels.append(test.created_at.strftime("%d/%m"))
     
-    # Reverse to show chronological order
+    
     trend_data = list(reversed(trend_data))
     trend_labels = list(reversed(trend_labels))
     
-    # ---------- Subject Radar Data ----------
     radar_labels = []
     radar_data = []
     for s in subjects:
@@ -1331,7 +1445,6 @@ def student_dashboard(request):
         cov = coverage_by_subject_id.get(s.id)
         radar_data.append(float(cov.subject_percent) if cov else 0)
     
-    # ---------- Recent Test History (last 5) ----------
     test_history = []
     recent_tests_list = UserTest.objects.filter(
         user=request.user
@@ -1349,34 +1462,28 @@ def student_dashboard(request):
             "date": test.created_at.strftime("%d %b %Y"),
         })
     
-    # ---------- Learning Streak (consecutive days with tests) ----------
     from datetime import timedelta
     today = timezone.now().date()
     streak = 0
     check_date = today
     
-    # Get all unique test dates
     test_dates = set()
     all_user_tests = UserTest.objects.filter(user=request.user).dates("created_at", "day")
     for test_date in all_user_tests:
         test_dates.add(test_date)
     
-    # Count consecutive days backwards from today
     while True:
         if check_date in test_dates:
             streak += 1
             check_date -= timedelta(days=1)
         else:
-            # If today has no test, check if yesterday starts the streak
             if check_date == today and (today - timedelta(days=1)) in test_dates:
                 check_date = today - timedelta(days=1)
                 continue
             break
     
-    # ---------- Predicted Score (linear regression on trend) ----------
     predicted_score = None
     if len(trend_data) >= 3:
-        # Simple linear regression
         n = len(trend_data)
         x_mean = (n - 1) / 2
         y_mean = sum(trend_data) / n
@@ -1386,15 +1493,13 @@ def student_dashboard(request):
         
         if denominator > 0:
             slope = numerator / denominator
-            # Predict next test score
+           
             predicted_score = round(y_mean + slope * n, 1)
-            # Clamp between 0 and 100
+            
             predicted_score = max(0, min(100, predicted_score))
     
-    # ---------- Peer Comparison ----------
     peer_stats = {"above": 0, "below": 0, "total": 0, "percentile": 50}
     
-    # Get peers from same grade, board, and school
     peers = Student.objects.filter(
         grade=student.grade,
         board=student.board,
@@ -1405,7 +1510,6 @@ def student_dashboard(request):
     peer_stats["total"] = len(peer_user_ids)
     
     if peer_user_ids:
-        # Get overall coverage for peers
         peer_coverages = OverallCoverage.objects.filter(
             user_id__in=peer_user_ids
         ).values_list("overall_percent", flat=True)
@@ -1418,15 +1522,13 @@ def student_dashboard(request):
             peer_stats["above"] = above_count
             peer_stats["below"] = len(peer_scores) - above_count
             
-            # Calculate percentile
             if len(peer_scores) > 0:
                 peer_stats["percentile"] = round((above_count / len(peer_scores)) * 100)
     
-    # ---------- Topic Mastery Breakdown ----------
     mastery_stats = {
-        "mastered": 0,      # 100%
-        "learning": 0,      # 50-99%
-        "not_started": 0   # 0%
+        "mastered": 0,      
+        "learning": 0,      
+        "not_started": 0   
     }
     
     for cov in coverages:
@@ -1451,7 +1553,6 @@ def student_dashboard(request):
             "avg_score": str(avg_score),
             "subject_cards": subject_cards,
             "weekly_focus_items": weekly_focus_items,
-            # New analytics data
             "trend_data": trend_data,
             "trend_labels": trend_labels,
             "radar_labels": radar_labels,
@@ -1464,9 +1565,6 @@ def student_dashboard(request):
         },
     )
 
-# ----------------------------
-# Helpers (unchanged)
-# ----------------------------
 def _is_admin_or_teacher(user):
     return user.is_superuser or hasattr(user, "teacheradmin")
 
@@ -1537,9 +1635,7 @@ def _status_from_score(score):
     return "Good"
 
 
-# ----------------------------
-# Admin Dashboard (DB overall from SubjectCoverage)
-# ----------------------------
+
 @login_required
 def admin_dashboard(request):
     if not _is_admin_or_teacher(request.user):
@@ -1547,13 +1643,10 @@ def admin_dashboard(request):
 
     today = timezone.localdate()
 
-    # Filter students based on teacher scope
     students_base = Student.objects.select_related("user").all().order_by("student_name")
     students = _filter_students_by_teacher_scope(request.user, students_base)
     
     total_students = students.count()
-
-    # ✅ Use Decimal everywhere (no mixed types)
     DECIMAL_OUT = DecimalField(max_digits=10, decimal_places=2)
 
     students_with_overall = (
@@ -1578,7 +1671,6 @@ def admin_dashboard(request):
         created_at__date=today
     ).count()
 
-    # map student_id -> overall (float)
     overall_by_id = {s.id: float(s.overall_effective or Decimal("0.00")) for s in students_with_overall}
 
     table_rows = []
@@ -1622,28 +1714,37 @@ def admin_dashboard(request):
             }
         )
 
+    # Pagination for student table
+    items_per_page = 6
+    students_page_num = request.GET.get('students_page', 1)
+    students_paginator = Paginator(table_rows, items_per_page)
+    try:
+        students_page = students_paginator.page(students_page_num)
+    except PageNotAnInteger:
+        students_page = students_paginator.page(1)
+    except EmptyPage:
+        students_page = students_paginator.page(students_paginator.num_pages)
+
     context = {
         "teacher_name": _display_name(request.user),
         "total_students": total_students,
         "avg_progress": round(avg_progress, 2),
         "need_attention_count": need_attention_count,
         "assessments_taken_today": assessments_taken_today,
-        "table_rows": table_rows,
+        "table_rows": students_page.object_list,
         "recent_tests": recent_tests,
         "attention_students": attention_students,
         "today": today,
+        "students_page": students_page,
     }
     return render(request, "dashboard/admin-dashboard.html", context)
 
-# ----------------------------
-# Students Needing Attention Page (overall < 40)
-# ----------------------------
+
 @login_required
 def student_needing_attention(request):
     if not _is_admin_or_teacher(request.user):
         return redirect("login")
 
-    # Get base queryset and filter by teacher scope
     students_base = Student.objects.select_related("user").all()
     students = _filter_students_by_teacher_scope(request.user, students_base)
 
@@ -1687,49 +1788,34 @@ def student_needing_attention(request):
     )
 
 
-
-# ----------------------------
-# Delete Student (backend)
-# ----------------------------
 @login_required
-def delete_student(request, student_id):
-    # Only superadmin and Admin role can delete students
+@require_POST
+def delete_student(request, id):
     if not (
         request.user.is_superuser
         or (hasattr(request.user, "teacheradmin") and request.user.teacheradmin.role == "Admin")
     ):
         return HttpResponseForbidden("Only admins can delete students.")
 
-    if request.method != "POST":
-        return HttpResponseForbidden("Invalid method")
-
-    st = get_object_or_404(Student, id=student_id)
+    st = get_object_or_404(Student, id=id)
     
     username = st.user.username
 
-    # delete user -> cascades to Student and related
     st.user.delete()
     messages.success(request, f"Student {username} deleted successfully.")
+    
+    # Check if the request came from user-management page
+    referer = request.META.get('HTTP_REFERER', '')
+    if 'user-management' in referer:
+        return redirect("user-management")
     return redirect("admin-dashboard")
 
-
-# =====================================================
-# OTHER PAGES
-# =====================================================
 
 @login_required
 def system_management(request):
     return render(request, "system-management.html")
 
 
-
-# =====================================================
-# SYLLABUS STRUCTURE - HARD PERMISSIONS (ADMIN vs TEACHER)
-# =====================================================
-
-# ----------------------------
-# ROLE HELPERS
-# ----------------------------
 
 def _teacheradmin(user):
     return getattr(user, "teacheradmin", None)
@@ -1746,7 +1832,7 @@ def _is_teacher_user(user):
     return bool(ta and ta.role == "Teacher")
 
 def _can_manage_all(user):
-    # superadmin OR TeacherAdmin(role=Admin)
+   
     return _is_superadmin(user) or _is_admin_user(user)
 
 def _norm(v: str) -> str:
@@ -1790,7 +1876,7 @@ def grade_variants(v):
         variants.add(f"Grade {num}")
         variants.add(f"Class {num}")
 
-    # remove empty
+ 
     return [x for x in variants if x]
 
 def _teacher_allowed_subject_names(ta: TeacherAdmin):
@@ -1820,7 +1906,7 @@ def _teacher_can_access_subject(user, subject: Subject) -> bool:
     if not _teacher_has_scope_config(ta):
         return False
 
-    # Use grade_variants for flexible matching (e.g., "10th" matches "10")
+   
     subject_grade_norm = _norm(subject.grade)
     grade_matches = False
     for gv in grade_variants(ta.grade):
@@ -1831,7 +1917,7 @@ def _teacher_can_access_subject(user, subject: Subject) -> bool:
     if not grade_matches:
         return False
     
-    # Board and batch matching (case-insensitive)
+    
     if _norm(subject.board) != _norm(ta.board):
         return False
     if _norm(subject.batch) != _norm(ta.batch):
@@ -1862,9 +1948,7 @@ def _require_subject_manage_perm(user, subject: Subject):
     return False
 
 
-# =====================================================
-# TEACHER SCOPE HELPER FUNCTIONS
-# =====================================================
+
 
 def _get_teacher_scope_filter(teacher_user):
     """
@@ -1874,25 +1958,24 @@ def _get_teacher_scope_filter(teacher_user):
     """
     ta = _teacheradmin(teacher_user)
     
-    # Superadmin and Admin have access to all students
+   
     if _can_manage_all(teacher_user):
         return None
     
-    # If not a teacher, deny access
+  
     if not ta or ta.role != "Teacher":
-        return Q(id=-1)  # Return impossible filter
+        return Q(id=-1) 
     
-    # Teacher must have scope configured
+   
     if not _teacher_has_scope_config(ta):
-        return Q(id=-1)  # No scope = no access
+        return Q(id=-1)
     
-    # Normalize teacher scope values
+  
     t_grade = _norm(ta.grade)
     t_board = _norm(ta.board)
     t_batch = _norm(ta.batch)
     
-    # Build filter for students matching teacher's grade/board/batch
-    # Using case-insensitive matching with normalized values
+   
     grade_q = Q()
     for gv in grade_variants(ta.grade):
         grade_q |= Q(grade__iexact=gv)
@@ -1905,21 +1988,21 @@ def _teacher_can_access_student(teacher_user, student: Student) -> bool:
     Check if a teacher can access a specific student.
     Teacher can access students in their grade/board/batch scope.
     """
-    # Superadmin and Admin have access to all students
+    
     if _can_manage_all(teacher_user):
         return True
     
     ta = _teacheradmin(teacher_user)
     
-    # If not a teacher, deny access
+   
     if not ta or ta.role != "Teacher":
         return False
     
-    # Teacher must have scope configured
+    
     if not _teacher_has_scope_config(ta):
         return False
     
-    # Normalize values for comparison
+    
     t_grade = _norm(ta.grade)
     t_board = _norm(ta.board)
     t_batch = _norm(ta.batch)
@@ -1928,8 +2011,7 @@ def _teacher_can_access_student(teacher_user, student: Student) -> bool:
     s_board = _norm(student.board)
     s_batch = _norm(student.batch)
     
-    # Check if student matches teacher's scope
-    # Use grade variants for flexible matching
+   
     grade_matches = False
     for gv in grade_variants(ta.grade):
         if _norm(gv) == s_grade:
@@ -1947,7 +2029,7 @@ def _filter_students_by_teacher_scope(teacher_user, queryset):
     scope_filter = _get_teacher_scope_filter(teacher_user)
     
     if scope_filter is None:
-        return queryset  # Admin/superadmin - return all
+        return queryset  
     
     return queryset.filter(scope_filter)
 
@@ -1959,19 +2041,19 @@ def _get_teacher_allowed_subjects_queryset(teacher_user):
     """
     ta = _teacheradmin(teacher_user)
     
-    # Superadmin and Admin have access to all subjects
+    
     if _can_manage_all(teacher_user):
         return Subject.objects.all()
     
-    # If not a teacher, return empty
+
     if not ta or ta.role != "Teacher":
         return Subject.objects.none()
     
-    # Teacher must have scope configured
+  
     if not _teacher_has_scope_config(ta):
         return Subject.objects.none()
     
-    # Build subject filter based on grade/board/batch
+    
     grade_q = Q()
     for gv in grade_variants(ta.grade):
         grade_q |= Q(grade__iexact=gv)
@@ -1980,7 +2062,7 @@ def _get_teacher_allowed_subjects_queryset(teacher_user):
     
     subjects_qs = Subject.objects.filter(scope_q)
     
-    # Filter by allowed subject names if specified
+    
     allowed_names = _teacher_allowed_subject_names(ta)
     if allowed_names:
         name_q = Q()
@@ -1991,9 +2073,8 @@ def _get_teacher_allowed_subjects_queryset(teacher_user):
     return subjects_qs
 
 
-# ----------------------------
-# SYLLABUS PAGE
-# ----------------------------
+# Syllabus Pages
+
 @login_required
 def syllabus_management(request):
     user = request.user
@@ -2004,9 +2085,7 @@ def syllabus_management(request):
 
     qs = Subject.objects.prefetch_related("chapters__topics__mcqs").order_by("grade", "name")
 
-    # ----------------------------
-    # Normalizers
-    # ----------------------------
+   
     def norm_text(v):
         return (v or "").strip()
 
@@ -2051,12 +2130,10 @@ def syllabus_management(request):
             variants.add(f"Grade {num}")
             variants.add(f"Class {num}")
 
-        # remove empty
+       
         return [x for x in variants if x]
 
-    # ----------------------------
-    # Determine role robustly
-    # ----------------------------
+
     is_teacher = bool(ta and norm_lower(getattr(ta, "role", "")) == "teacher")
 
     if is_teacher:
@@ -2064,22 +2141,22 @@ def syllabus_management(request):
         t_board = norm_upper(getattr(ta, "board", ""))
         t_batch = norm_text(getattr(ta, "batch", ""))
 
-        # If teacher scope is missing, show nothing
+      
         if not t_grade_raw or not t_board or not t_batch:
             qs = qs.none()
         else:
-            # Match grade using variants
+           
             grade_q = Q()
             for gv in grade_variants(t_grade_raw):
                 grade_q |= Q(grade__iexact=gv)
 
-            # Match board/batch strictly but cleaned
+           
             scope_q = grade_q & Q(board__iexact=t_board) & Q(batch__iexact=t_batch)
 
             qs = qs.filter(scope_q)
 
-            # Filter by allowed subject names (if provided)
-            allowed_names = _teacher_allowed_subject_names(ta)  # should return list of normalized names
+          
+            allowed_names = _teacher_allowed_subject_names(ta)  
             allowed_names = [norm_lower(x) for x in allowed_names if norm_text(x)]
 
             if allowed_names:
@@ -2087,7 +2164,7 @@ def syllabus_management(request):
                 for nm in allowed_names:
                     name_q |= Q(name__iexact=nm)
                 qs = qs.filter(name_q)
-            # else: if teacher.subjects empty => allow all within grade/board/batch
+        
 
     return render(
         request,
@@ -2099,9 +2176,8 @@ def syllabus_management(request):
         },
     )
 
-# ----------------------------
-# SUBJECT CRUD (ONLY ADMIN/SUPERADMIN)
-# ----------------------------
+# Subject CRUD
+
 @login_required
 @require_POST
 def add_subject(request):
@@ -2142,9 +2218,7 @@ def delete_subject(request, id):
     return redirect("syllabus-management")
 
 
-# ----------------------------
-# CHAPTER CRUD (ADMIN ALL | TEACHER ONLY IN SCOPE)
-# ----------------------------
+
 @login_required
 @require_POST
 def add_chapter(request):
@@ -2184,9 +2258,7 @@ def delete_chapter(request, id):
     return redirect("syllabus-management")
 
 
-# ----------------------------
-# TOPIC CRUD (ADMIN ALL | TEACHER ONLY IN SCOPE)
-# ----------------------------
+
 @login_required
 @require_POST
 def add_topic(request):
@@ -2227,9 +2299,7 @@ def delete_topic(request, id):
     return redirect("syllabus-management")
 
 
-# ----------------------------
-# MCQ CRUD (ADMIN ALL | TEACHER ONLY IN SCOPE)
-# ----------------------------
+
 @login_required
 @require_POST
 def add_mcq(request):
@@ -2283,9 +2353,7 @@ def delete_mcq(request, id):
     return redirect("syllabus-management")
 
 
-# ----------------------------
-# CHAPTER IMPORTANT QUESTIONS UPLOAD
-# ----------------------------
+
 @login_required
 @require_POST
 def upload_imp_questions(request, chapter_id):
@@ -2302,10 +2370,10 @@ def upload_imp_questions(request, chapter_id):
     imp_questions_file = request.FILES.get("imp_questions")
     imp_solutions_file = request.FILES.get("imp_solutions")
 
-    # Get or create the ChapterImpQuestions record for this chapter
+   
     imp_q, created = ChapterImpQuestions.objects.get_or_create(chapter=chapter)
 
-    # Update files if provided (can be blank)
+    
     if imp_questions_file:
         imp_q.imp_questions = imp_questions_file
     if imp_solutions_file:
@@ -2318,23 +2386,22 @@ def upload_imp_questions(request, chapter_id):
 
 
 
-# -----------------------------
 # Main Test Page
-# -----------------------------
+
 @login_required
 def test(request):
     student = get_object_or_404(Student, user=request.user)
 
-    # subjects only for student grade/board
+    
     subjects = Subject.objects.filter(
         grade__iexact=student.grade.strip(),
         board__iexact=student.board.strip()
     ).order_by("name")
 
-    # optional targeting from gap-analysis
+    
     target_subject_id = request.GET.get("subject")
     target_chapter_id = request.GET.get("chapter")
-    topics_raw = request.GET.get("topics")  # "1,2,3"
+    topics_raw = request.GET.get("topics")  
     allowed_topic_ids = []
     if topics_raw:
         allowed_topic_ids = [int(x) for x in topics_raw.split(",") if x.strip().isdigit()]
@@ -2343,36 +2410,9 @@ def test(request):
         "subjects": subjects,
         "target_subject_id": target_subject_id,
         "target_chapter_id": target_chapter_id,
-        "allowed_topic_ids": allowed_topic_ids,  # used by JS to restrict display
+        "allowed_topic_ids": allowed_topic_ids,  
     })
 
-
-# Lines 1941-1965 (REMOVED - duplicate of normalize_board and normalize_grade at line 1113-1131)
-# def normalize_board(board: str) -> str:
-#     return (board or "").strip().upper()
-
-# def normalize_grade(grade: str) -> str:
-#     """
-#     Normalize grade into a comparable key.
-#     Examples:
-#       "9", "9th", "Class 9", " 9 " -> "9"
-#       "IX" -> "9"
-#     """
-#     g = (grade or "").strip().upper()
-
-#     roman_map = {
-#         "I": "1", "II": "2", "III": "3", "IV": "4", "V": "5",
-#         "VI": "6", "VII": "7", "VIII": "8", "IX": "9", "X": "10",
-#         "XI": "11", "XII": "12"
-#     }
-#     if g in roman_map:
-#         return roman_map[g]
-
-#     m = re.search(r"\d+", g)
-#     if m:
-#         return m.group(0)
-
-#     return g  # fallback
 
 
 def _parse_int(value):
@@ -2405,11 +2445,11 @@ def load_subjects(request):
     """
     Returns subjects allowed for the logged-in student's grade/board.
 
-    ✅ Normal test flow:
+     Normal test flow:
       GET /test/load-subjects/
       -> returns all allowed subjects
 
-    ✅ Gap-analysis flow (optional filters):
+     Gap-analysis flow (optional filters):
       GET /test/load-subjects/?subject=2&chapter=5&topics=12,13&include_filters=1
       -> returns allowed subjects (optionally narrowed to subject=2 if allowed)
       -> and returns filters {subject_id, chapter_id, allowed_topic_ids} if include_filters=1
@@ -2420,7 +2460,7 @@ def load_subjects(request):
         student_grade_key = normalize_grade(student.grade)
         student_board_key = normalize_board(student.board)
 
-        # Optional filters coming from gap-analysis redirection
+       
         requested_subject_id = _parse_int(request.GET.get("subject"))
         requested_chapter_id = _parse_int(request.GET.get("chapter"))
         requested_topic_ids = _parse_topics_csv(request.GET.get("topics"))
@@ -2428,7 +2468,7 @@ def load_subjects(request):
 
         subjects = Subject.objects.all().order_by("name")
 
-        # Match subjects by normalized grade/board (robust against messy strings)
+       
         matched_subjects = []
         matched_subject_ids = []
 
@@ -2437,18 +2477,18 @@ def load_subjects(request):
                 matched_subjects.append({"id": s.id, "name": s.name})
                 matched_subject_ids.append(s.id)
 
-        # ---- Gap-analysis specific narrowing (SAFE + OPTIONAL)
+       
         filters_payload = None
 
         if include_filters:
-            # Only attach filters if the requested subject belongs to student's grade/board
+          
             if requested_subject_id and requested_subject_id in matched_subject_ids:
-                # If caller asked for a particular subject, we can return only that one
+               
                 matched_subjects = [x for x in matched_subjects if x["id"] == requested_subject_id]
 
                 allowed_topic_ids = []
 
-                # Validate topics belong to this subject (ignore invalid ones)
+                
                 if requested_topic_ids:
                     allowed_topic_ids = list(
                         Topic.objects.filter(
@@ -2457,7 +2497,7 @@ def load_subjects(request):
                         ).values_list("id", flat=True)
                     )
 
-                # Validate chapter belongs to subject, else null it
+               
                 if requested_chapter_id:
                     chapter_ok = Chapter.objects.filter(
                         id=requested_chapter_id,
@@ -2469,11 +2509,11 @@ def load_subjects(request):
                 filters_payload = {
                     "subject_id": requested_subject_id,
                     "chapter_id": requested_chapter_id,
-                    "allowed_topic_ids": allowed_topic_ids,  # can be [] if none/invalid
+                    "allowed_topic_ids": allowed_topic_ids, 
                 }
 
             else:
-                # Not allowed / invalid subject_id -> do NOT restrict anything
+                
                 filters_payload = {
                     "subject_id": None,
                     "chapter_id": None,
@@ -2487,7 +2527,7 @@ def load_subjects(request):
                 "student_norm": {"grade": student_grade_key, "board": student_board_key},
                 "total_subjects_in_db": subjects.count(),
                 "matched_count": len(matched_subjects),
-                "matched_subject_ids": matched_subject_ids[:20],  # just to avoid huge payload
+                "matched_subject_ids": matched_subject_ids[:20],
                 "first_10_subjects_norm": [
                     {"name": x.name, "grade": normalize_grade(x.grade), "board": normalize_board(x.board)}
                     for x in subjects[:10]
@@ -2582,11 +2622,6 @@ def submit_quiz(request):
     return JsonResponse({"error": "Invalid request"}, status=400)
 
 
-# Lines 2175-2178 (REMOVED - duplicate of _pct at line 1139)
-# def _pct(n, d):
-#     if d == 0:
-#         return Decimal("0.00")
-#     return (Decimal(n) * Decimal("100.00") / Decimal(d)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 from .models import (
@@ -2598,26 +2633,7 @@ from .models import (
     UserTest,
 )
 
-# Lines 2190-2208 (REMOVED - duplicate of normalize_board and normalize_grade at line 1113)
-# def normalize_board(board: str) -> str:
-#     return (board or "").strip().upper()
 
-# def normalize_grade(grade: str) -> str:
-#     g = (grade or "").strip().upper()
-
-#     roman_map = {
-#         "I": "1", "II": "2", "III": "3", "IV": "4", "V": "5",
-#         "VI": "6", "VII": "7", "VIII": "8", "IX": "9", "X": "10",
-#         "XI": "11", "XII": "12",
-#     }
-#     if g in roman_map:
-#         return roman_map[g]
-
-#     m = re.search(r"\d+", g)
-#     if m:
-#         return m.group(0)
-
-#     return g
 
 def _pct(n, d):
     if d == 0:
@@ -2676,7 +2692,7 @@ def _wa_cloud_send_template_with_document(
     body_params: list[str] | None = None,
 ) -> None:
     """
-    ✅ Production-safe:
+    Production-safe:
     Sends an APPROVED template message with a DOCUMENT in the template header.
 
     Requirement:
@@ -2704,7 +2720,7 @@ def _wa_cloud_send_template_with_document(
 
     components = []
 
-    # ✅ HEADER with DOCUMENT (this is what makes it template-first + PDF included)
+   
     components.append({
         "type": "header",
         "parameters": [
@@ -2718,7 +2734,7 @@ def _wa_cloud_send_template_with_document(
         ]
     })
 
-    # ✅ Optional body placeholders {{1}}, {{2}}, ...
+   
     if body_params:
         components.append({
             "type": "body",
@@ -2727,7 +2743,7 @@ def _wa_cloud_send_template_with_document(
 
     payload = {
         "messaging_product": "whatsapp",
-        "to": to_e164.replace("+", ""),  # Meta expects digits only
+        "to": to_e164.replace("+", ""), 
         "type": "template",
         "template": {
             "name": template_name,
@@ -2776,7 +2792,7 @@ def _wa_cloud_send_document_freeform(to_e164: str, media_id: str, caption: str =
 
 def send_report_pdf_on_whatsapp(student_phone10: str, pdf_bytes: bytes, filename: str, message: str) -> None:
     """
-    ✅ Template-first (production-safe)
+     Template-first (production-safe)
     - Upload media
     - Try sending TEMPLATE message with document header (works even if user never messaged)
     - If template fails for any reason, fallback to free-form document send
@@ -2793,7 +2809,7 @@ def send_report_pdf_on_whatsapp(student_phone10: str, pdf_bytes: bytes, filename
 
     if (not enabled) or mock:
         print("\n==============================")
-        print("✅ WHATSAPP (MOCK MODE)")
+        print("WHATSAPP (MOCK MODE)")
         print("To:", to_e164)
         print("Filename:", filename)
         print("Message:", message)
@@ -2801,12 +2817,11 @@ def send_report_pdf_on_whatsapp(student_phone10: str, pdf_bytes: bytes, filename
         print("==============================\n")
         return
 
-    # 1) Upload the PDF
+  
     media_id = _wa_cloud_upload_media(pdf_bytes, filename)
 
-    # 2) Template-first send (PDF included in template header)
-    # Body params become {{1}}, {{2}}... in your template body
-    body_params = [message]  # simplest: whole message becomes {{1}}
+   
+    body_params = [message] 
     try:
         _wa_cloud_send_template_with_document(
             to_e164=to_e164,
@@ -2816,9 +2831,115 @@ def send_report_pdf_on_whatsapp(student_phone10: str, pdf_bytes: bytes, filename
         )
         return
     except Exception as e:
-        # Fallback (only works if conversation window is open)
+        
         print("Template send failed, trying free-form fallback:", str(e))
         _wa_cloud_send_document_freeform(to_e164, media_id, caption=message)
+
+
+def send_report_pdf_on_email(student_email: str, pdf_bytes: bytes, filename: str, student_name: str, subject_name: str, subject_percent: str, overall_percent: str, student_obj=None) -> bool:
+    """
+    Send PDF report via email to the student.
+    
+    Args:
+        student_email: Email address of the student
+        pdf_bytes: PDF file content as bytes
+        filename: Name of the PDF file
+        student_name: Name of the student
+        subject_name: Name of the subject tested
+        subject_percent: Subject-wise percentage score
+        overall_percent: Overall percentage score
+    
+    Returns:
+        True if email sent successfully, False otherwise
+    """
+    from django.core.mail import EmailMessage
+    from django.conf import settings
+    
+    enabled = getattr(settings, "EMAIL_ENABLED", False)
+    
+    if not enabled:
+        print("\n==============================")
+        print("EMAIL (DISABLED)")
+        print("To:", student_email)
+        print("Filename:", filename)
+        print("==============================\n")
+        return True  # Consider disabled as success to not block the flow
+    
+    if not student_email or "@" not in student_email:
+        print("Email send skipped: invalid email address:", student_email)
+        return False
+    
+    try:
+        # Create email subject and body
+        subject = f"Your SDS Report - {subject_name} - Score: {subject_percent}%"
+        
+        body = f"""
+Dear {student_name},
+
+Greetings from Ranker's Academy!
+
+Your Self Diagnostic Test (SDS) report is ready.
+
+Subject: {subject_name}
+Subject Score: {subject_percent}%
+Overall Progress: {overall_percent}%
+
+Please find your detailed PDF report attached to this email.
+
+Keep learning and improving!
+
+Best regards,
+Ranker's Academy
+"""
+        
+        # Create email message with attachment
+        email = EmailMessage(
+            subject=subject,
+            body=body,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[student_email],
+        )
+        
+        # Attach PDF file
+        email.attach(filename, pdf_bytes, 'application/pdf')
+        
+        # Send the email
+        try:
+            email.send(fail_silently=False)
+            # Update student model with email tracking fields
+            if student_obj:
+                from django.utils import timezone
+                student_obj.report_email_sent = True
+                student_obj.report_email_sent_at = timezone.now()
+                student_obj.report_email_error = ""
+                student_obj.save(update_fields=['report_email_sent', 'report_email_sent_at', 'report_email_error'])
+            return True
+        except Exception as e:
+            # Update student model with error
+            if student_obj:
+                student_obj.report_email_sent = False
+                student_obj.report_email_error = str(e)
+                student_obj.save(update_fields=['report_email_sent', 'report_email_error'])
+            print("Email send failed:", str(e))
+            return False
+        
+        print("\n==============================")
+        print("EMAIL SENT SUCCESSFULLY")
+        print("To:", student_email)
+        print("Filename:", filename)
+        print("==============================\n")
+        
+        return True
+        
+    except Exception as e:
+        print("\n==============================")
+        print("EMAIL SEND FAILED")
+        print("To:", student_email)
+        print("Error:", str(e))
+        print("==============================\n")
+        return False
+
+
 @login_required
 def submit_self_diagnostic(request):
     """
@@ -2849,7 +2970,7 @@ def submit_self_diagnostic(request):
     if not subject_id:
         return JsonResponse({"success": False, "error": "subject_id is required"}, status=400)
 
-    # Accept either list or empty
+    
     covered_topic_ids = data.get("correct_topics", [])
     try:
         covered_topic_ids = list(map(int, covered_topic_ids))
@@ -2859,7 +2980,7 @@ def submit_self_diagnostic(request):
     student = get_object_or_404(Student, user=request.user)
     subject = get_object_or_404(Subject, id=subject_id)
 
-    # --- Safety: ensure subject belongs to student's grade/board (normalized comparison)
+   
     student_grade_key = normalize_grade(student.grade)
     student_board_key = normalize_board(student.board)
     subject_grade_key = normalize_grade(subject.grade)
@@ -2880,18 +3001,16 @@ def submit_self_diagnostic(request):
             status=403,
         )
 
-    # --- Compute total topics in subject
+   
     all_topics_qs = Topic.objects.filter(chapter__subject=subject).select_related("chapter")
     total_subject_topics = all_topics_qs.count()
 
-    # Only count covered topics that actually belong to this subject (from THIS submission)
+   
     valid_covered_topics = set(
         all_topics_qs.filter(id__in=covered_topic_ids).values_list("id", flat=True)
     )
 
-    # ==========================================================
-    # ✅ FIX: MERGE with existing SubjectCoverage (DON'T RESET)
-    # ==========================================================
+   
     sc, _ = SubjectCoverage.objects.get_or_create(user=request.user, subject=subject)
 
     existing_covered = set(map(int, sc.covered_topic_ids or []))
@@ -2900,7 +3019,7 @@ def submit_self_diagnostic(request):
     covered_count = len(merged_covered)
     subject_percent = _pct(covered_count, total_subject_topics)
 
-    # --- Chapter breakdown based on MERGED coverage
+   
     chapter_map = {}
     for t in all_topics_qs:
         chap_id = t.chapter_id
@@ -2918,13 +3037,13 @@ def submit_self_diagnostic(request):
             "percent": str(_pct(stats["covered"], stats["total"])),
         }
 
-    # --- Save / update SubjectCoverage snapshot (MERGED)
+   
     sc.covered_topic_ids = sorted(list(merged_covered))
     sc.chapter_coverage = chapter_coverage
     sc.subject_percent = subject_percent
     sc.save(update_fields=["covered_topic_ids", "chapter_coverage", "subject_percent", "updated_at"])
 
-    # --- Save attempt record (history) (keep existing behavior)
+   
     last_test = (
         UserTest.objects.filter(user=request.user, subject=subject)
         .order_by("-test_number")
@@ -2932,7 +3051,7 @@ def submit_self_diagnostic(request):
     )
     test_number = (last_test.test_number + 1) if last_test else 1
 
-    # Store attempt-wise correct topics (NOT merged) — keeps report logic intact
+   
     UserTest.objects.create(
         user=request.user,
         subject=subject,
@@ -2940,7 +3059,7 @@ def submit_self_diagnostic(request):
         correct_topics=sorted(list(valid_covered_topics)),
     )
 
-    # --- Overall coverage for student's grade/board (equal subject weight) (UNCHANGED)
+   
     subjects_for_grade = Subject.objects.all()
     grade_board_subjects = []
     for s in subjects_for_grade:
@@ -2976,7 +3095,7 @@ def submit_self_diagnostic(request):
         },
     )
 
-    # --- Peer comparison (same school + grade + board) (UNCHANGED)
+   
     peer_users = Student.objects.filter(
         school=student.school,
         grade=student.grade,
@@ -2989,12 +3108,9 @@ def submit_self_diagnostic(request):
         subject_percent__gt=subject_percent,
     ).count()
 
-        # ==========================================================
-    # ✅ NEW: Send the generated PDF report to student's WhatsApp
-    # ==========================================================
+       
     try:
-        # student is already defined earlier in your function:
-        # student = get_object_or_404(Student, user=request.user)
+       
         phone10 = _normalize_phone(student.contact)
 
         if len(phone10) == 10:
@@ -3005,7 +3121,7 @@ def submit_self_diagnostic(request):
                 f"Subject: {subject.name}\n"
                 f"Subject Score: {subject_percent}%\n"
                 f"Overall Progress: {overall_percent}%\n"
-                f"Keep learning! ✅"
+                f"Keep learning!"
             )
 
             send_report_pdf_on_whatsapp(
@@ -3018,7 +3134,6 @@ def submit_self_diagnostic(request):
             print("WhatsApp send skipped: invalid phone for user:", student.id, student.contact)
 
     except Exception as e:
-        # IMPORTANT: Don't break the test submission if WhatsApp fails
         print("WhatsApp send failed:", str(e))
 
     return JsonResponse(
@@ -3033,43 +3148,6 @@ def submit_self_diagnostic(request):
 
 
 
-###############
-#Subject Analysis
-#################
-
-# Lines 2628-2657 (REMOVED - duplicate of normalize_board, normalize_grade, _to_decimal, _pct at lines 1113-1144)
-# def normalize_board(board: str) -> str:
-#     return (board or "").strip().upper()
-
-
-# def normalize_grade(grade: str) -> str:
-#     g = (grade or "").strip().upper()
-#     roman_map = {
-#         "I": "1", "II": "2", "III": "3", "IV": "4", "V": "5",
-#         "VI": "6", "VII": "7", "VIII": "8", "IX": "9", "X": "10",
-#         "XI": "11", "XII": "12",
-#     }
-#     if g in roman_map:
-#         return roman_map[g]
-#     m = re.search(r"\d+", g)
-#     return m.group(0) if m else g
-
-
-# def _to_decimal(val, default="0.00"):
-#     try:
-#         return Decimal(str(val))
-#     except Exception:
-#         return Decimal(default)
-
-
-# def _pct(n, d):
-#     if not d:
-#         return Decimal("0.00")
-#     return (Decimal(n) * Decimal("100.00") / Decimal(d)).quantize(
-#         Decimal("0.01"), rounding=ROUND_HALF_UP
-#     )
-
-
 @login_required
 def subject_analysis(request):
     if not hasattr(request.user, "student"):
@@ -3079,7 +3157,6 @@ def subject_analysis(request):
     student_grade_key = normalize_grade(student.grade)
     student_board_key = normalize_board(student.board)
 
-    # ✅ grade/board-safe subject list (normalized)
     all_subjects = Subject.objects.all().order_by("name")
     subjects = [
         s for s in all_subjects
@@ -3087,7 +3164,6 @@ def subject_analysis(request):
         and normalize_board(s.board) == student_board_key
     ]
 
-    # If no subjects exist for student's grade/board
     if not subjects:
         return render(request, "subject-analysis.html", {
             "student": student,
@@ -3097,7 +3173,7 @@ def subject_analysis(request):
             "chapters_data": [],
         })
 
-    # ✅ Selected subject via query param ?subject=ID
+
     selected_subject_id = request.GET.get("subject")
     selected_subject = None
 
@@ -3107,14 +3183,12 @@ def subject_analysis(request):
     if not selected_subject:
         selected_subject = subjects[0]
 
-    # ✅ Pull coverage snapshots for this user across grade/board subjects
     coverages = SubjectCoverage.objects.filter(user=request.user, subject__in=subjects).select_related("subject")
     coverage_by_subject_id = {c.subject_id: c for c in coverages}
 
-    # ---------- TOP SUMMARY (all chapters across all subjects) ----------
-    known_count = 0       # 100%
-    partial_count = 0     # 20 < p < 60
-    unknown_count = 0     # 0%
+    known_count = 0       
+    partial_count = 0     
+    unknown_count = 0     
 
     for cov in coverages:
         for chap_id, stats in (cov.chapter_coverage or {}).items():
@@ -3129,12 +3203,10 @@ def subject_analysis(request):
 
     summary = {"known": known_count, "partial": partial_count, "unknown": unknown_count}
 
-    # ---------- SELECTED SUBJECT: chapters + topics ----------
     selected_cov = coverage_by_subject_id.get(selected_subject.id)
     covered_topic_ids = set(selected_cov.covered_topic_ids) if selected_cov else set()
     chapter_coverage_map = selected_cov.chapter_coverage if selected_cov else {}
 
-    # Fetch chapters & topics
     chapters_qs = (
         Chapter.objects
         .filter(subject=selected_subject)
@@ -3144,13 +3216,13 @@ def subject_analysis(request):
 
     chapters_data = []
     for chap in chapters_qs:
-        # Chapter percent from saved snapshot if exists, else compute from covered topics
+       
         chap_stats = chapter_coverage_map.get(str(chap.id)) or chapter_coverage_map.get(chap.id)
 
         if chap_stats:
             chap_percent = _to_decimal(chap_stats.get("percent", "0.00"))
         else:
-            # fallback compute
+           
             topics = list(chap.topics.all())
             total = len(topics)
             covered = sum(1 for t in topics if t.id in covered_topic_ids)
@@ -3181,28 +3253,17 @@ def subject_analysis(request):
     })
 
 
-######################
-#Gap Analysis
-######################
 
-# Line 2775 (REMOVED - duplicate of _pct at line 1139)
-# def _pct(a: int, b: int) -> Decimal:
-#     if b <= 0:
-#         return Decimal("0.00")
-#     return (Decimal(a) * Decimal("100") / Decimal(b)).quantize(
-#         Decimal("0.01"),
-#         rounding=ROUND_HALF_UP
-#     )
 
 @login_required
 def gap_analysis(request):
     student = get_object_or_404(Student, user=request.user)
 
-    # ✅ Normalize student values
+
     student_grade_key = normalize_grade(student.grade)
     student_board_key = normalize_board(student.board)
 
-    # ✅ SAFER subject matching (handles "9th" vs "9", "CBSE " vs "CBSE", "IX" vs "9", etc.)
+
     all_subjects = Subject.objects.all().order_by("name")
     matched_subject_ids = [
         s.id for s in all_subjects
@@ -3211,16 +3272,13 @@ def gap_analysis(request):
 
     subjects = Subject.objects.filter(id__in=matched_subject_ids).order_by("name")
 
-    # Prefetch chapters + topics for all subjects (fast)
     subjects = subjects.prefetch_related(
         Prefetch("chapters", queryset=Chapter.objects.prefetch_related("topics"))
     )
 
-    # SubjectCoverage snapshots for this user
     coverage_qs = SubjectCoverage.objects.filter(user=request.user, subject__in=subjects)
     coverage_map = {sc.subject_id: sc for sc in coverage_qs}
 
-    # ---- totals across grade/board
     all_topics = Topic.objects.filter(
         chapter__subject__in=subjects
     ).select_related("chapter", "chapter__subject")
@@ -3233,7 +3291,6 @@ def gap_analysis(request):
 
     unknown_topics_count = max(total_topics_all - len(covered_all), 0)
 
-    # ---- avg coverage across subjects (equal weight, missing = 0)
     subj_percents = []
     for s in subjects:
         sc = coverage_map.get(s.id)
@@ -3245,14 +3302,14 @@ def gap_analysis(request):
         else Decimal("0.00")
     )
 
-    # ---- matrix rows + weak chapters count
+   
     matrix_rows = []
     weak_chapters_count = 0
 
     for subject in subjects:
         sc = coverage_map.get(subject.id)
 
-        # if no snapshot exists yet => treat as 0 covered
+       
         covered_ids_for_subject = set(map(int, sc.covered_topic_ids or [])) if sc else set()
         chapter_cov = sc.chapter_coverage if sc else {}
 
@@ -3260,27 +3317,23 @@ def gap_analysis(request):
             topics = list(chap.topics.all())
             total_topics = len(topics)
 
-            # If your UI should show chapters even if they have 0 topics,
-            # keep this block. If not needed, you can skip 0-topic chapters.
-            # We'll keep it safe:
+          
             chap_topic_ids = {t.id for t in topics}
 
             known_ids = chap_topic_ids.intersection(covered_ids_for_subject)
             known = len(known_ids)
             unknown = total_topics - known
 
-            # percent (prefer stored snapshot)
             stored = chapter_cov.get(str(chap.id)) if isinstance(chapter_cov, dict) else None
             if stored and "percent" in stored:
                 percent = Decimal(str(stored["percent"]))
             else:
                 percent = _pct(known, total_topics)
 
-            # weak chapters (<50%)
+           
             if percent < Decimal("50.00"):
                 weak_chapters_count += 1
 
-            # Status + row class (same as your requirements)
             if percent == Decimal("100.00"):
                 status = "Excellent"
                 row_class = "row-excellent"
@@ -3315,14 +3368,13 @@ def gap_analysis(request):
                 "unknown_topic_ids_csv": ",".join(map(str, unknown_topic_ids)),
             })
 
-    # ---- Priority learning: weakest chapter per subject (<=20%)
     priority_cards = []
     for subject in subjects:
         sc = coverage_map.get(subject.id)
         covered_ids = set(map(int, sc.covered_topic_ids or [])) if sc else set()
         chapter_cov = sc.chapter_coverage if sc else {}
 
-        weakest = None  # (percent, chapter, unknown_topics[])
+        weakest = None  
         for chap in subject.chapters.all():
             topics = list(chap.topics.all())
             total = len(topics)
@@ -3360,14 +3412,13 @@ def gap_analysis(request):
         "avg_coverage": avg_coverage,
         "matrix_rows": matrix_rows,
         "priority_cards": priority_cards,
+        "student": student,
     })
 
 
 
 
-#####################
-# Pdf Report view
-#####################
+
 def _perf_label(score: float) -> str:
     if score >= 75:
         return "Excellent"
@@ -3395,9 +3446,9 @@ def _compute_overall_percent(user) -> float:
 
 def _compute_previous_overall_from_tests(user) -> int:
     """
-    Previous score shown in the PDF screenshot.
+    Previous score shown in the PDF report.
     We compute it as average of "previous test" across subjects (2nd latest UserTest per subject),
-    based on attempted_topics (chapter coverage is syllabus; tests are diagnostics).
+    based on correct_topics vs total topics in that subject.
     If missing, returns 0.
     """
     coverages = (
@@ -3414,18 +3465,23 @@ def _compute_previous_overall_from_tests(user) -> int:
             .filter(user=user, subject=c.subject)
             .order_by("-created_at", "-test_number")
         )
-        # 2nd latest
-        prev_test = tests[1] if tests.count() >= 2 else None
+        
+        # Get the 2nd latest test (previous test)
+        test_list = list(tests)
+        prev_test = test_list[1] if len(test_list) >= 2 else None
         if not prev_test:
             continue
 
-        # Score as % of attempted topics correctness, best-effort:
-        attempted = list(getattr(prev_test, "attempted_topics", []) or [])
         correct = set(prev_test.correct_topics or [])
-        if not attempted:
+        if not correct:
             continue
-        total = len(attempted)
-        score = (len([x for x in attempted if x in correct]) / total) * 100
+
+        # Get total topics for this subject
+        total_topics = Topic.objects.filter(chapter__subject=c.subject).count()
+        if total_topics == 0:
+            continue
+
+        score = (len(correct) / total_topics) * 100
         prev_scores.append(score)
 
     if not prev_scores:
@@ -3447,11 +3503,17 @@ def _build_pdf_subject_sections(user):
 
     subject_sections = []
     for c in coverages:
-        chapter_cov = c.chapter_coverage or {}  # {chapter_id: {"covered": x, "total": y, "percent": z}}
+        chapter_cov = c.chapter_coverage or {} 
 
-        # load chapter names for this subject
-        chapters = Chapter.objects.filter(subject=c.subject).only("id", "name")
+        chapters = Chapter.objects.filter(subject=c.subject).prefetch_related("topics").only("id", "name")
         chapter_name_by_id = {ch.id: ch.name for ch in chapters}
+        
+        # Build topic lookup for this subject
+        topics_by_chapter = {}
+        for ch in chapters:
+            topics_by_chapter[ch.id] = {t.id: t.name for t in ch.topics.all()}
+
+        covered_topic_ids = set(c.covered_topic_ids or [])
 
         rows = []
         weak_topics = []
@@ -3485,7 +3547,11 @@ def _build_pdf_subject_sections(user):
             ])
 
             if percent < 50:
-                weak_topics.append(chap_name)
+                # Get actual weak topics (uncovered topics) within this chapter
+                chapter_topics = topics_by_chapter.get(chap_id, {})
+                for topic_id, topic_name in chapter_topics.items():
+                    if topic_id not in covered_topic_ids:
+                        weak_topics.append(topic_name)
 
             sr += 1
 
@@ -3509,14 +3575,14 @@ def _draw_header_footer(canvas, doc):
 
     canvas.setFillColor(colors.white)
     canvas.setFont("Helvetica-Bold", 14)
-    canvas.drawCentredString(width / 2, height - 20 * mm, "RANKER'S ACADEMY")
+    canvas.drawCentredString(width / 2, height - 20 * mm, "The RANKER'S ACADEMY")
 
     canvas.setFont("Helvetica", 8)
-    canvas.drawCentredString(width / 2, height - 28 * mm, "Student Diagnostic System (SDS)")
+    canvas.drawCentredString(width / 2, height - 28 * mm, "Student Self Diagnostic System")
 
     canvas.setFillColor(colors.HexColor("#9CA3AF"))
     canvas.setFont("Helvetica", 7)
-    canvas.drawCentredString(width / 2, 12 * mm, "© Ranker's Academy | Student Diagnostic Report")
+    canvas.drawCentredString(width / 2, 12 * mm, "© Ranker's Academy | Student Self Diagnostic Report")
 
 def _generate_pdf_bytes_for_student(student_obj: Student, target_user: User) -> tuple[bytes, str]:
     """
@@ -3538,12 +3604,10 @@ def _generate_pdf_bytes_for_student(student_obj: Student, target_user: User) -> 
     test_dt = latest_test.created_at if latest_test else None
     test_dt_str = "-"
     if test_dt:
-        # Convert to Asia/Kolkata timezone for correct display
-        # First make it timezone-aware as UTC (assuming stored as UTC), then convert
+       
         kolkata_tz = ZoneInfo("Asia/Kolkata")
         utc_tz = ZoneInfo("UTC")
         if test_dt.tzinfo is None:
-            # Naive datetime - treat as UTC first, then convert to local
             test_dt_aware = test_dt.replace(tzinfo=utc_tz)
         else:
             test_dt_aware = test_dt
@@ -3732,41 +3796,20 @@ def _generate_pdf_bytes_for_student(student_obj: Student, target_user: User) -> 
 
 @login_required
 def pdf_report(request, student_id: int):
-    """
-    ✅ Backend PDF generator: prints/downloads exactly like screenshot.
-    - Print: inline
-    - Export: attachment
-
-    ✅ NEW:
-    - Adds Test No and Test Date in student info box
-      Test No = latest attempted test_number
-      Test Date = latest attempted created_at (localtime)
-
-    ✅ NEW (WhatsApp):
-    - If request has ?send_whatsapp=1 then it will send the generated PDF
-      to the student's registered WhatsApp number (student.contact) along with a message.
-      (Uses your existing send_report_pdf_on_whapp helper.)
-
-    ✅ Teacher Access Control:
-    - Teachers can only access reports for students in their grade/board/batch scope
-    """
+   
     user = request.user
 
-    # Check if user is admin/teacher/superadmin
+   
     is_admin_or_teacher = _is_admin_or_teacher(user)
     
-    # If not admin/teacher, must be the student themselves
     if not is_admin_or_teacher:
         if not hasattr(user, "student") or user.student.id != student_id:
             return HttpResponseForbidden("Not allowed.")
-        # Student can only view their own report
         student_obj = user.student
         target_user = student_obj.user
     else:
-        # For admin/teacher, check if they can access this specific student
         student_obj = get_object_or_404(Student, id=student_id)
         
-        # If teacher (not admin/superadmin), verify student is in their scope
         if not _can_manage_all(user):
             if not _teacher_can_access_student(user, student_obj):
                 return HttpResponseForbidden("You can only access reports for students in your assigned grade/board/batch.")
@@ -3779,7 +3822,6 @@ def pdf_report(request, student_id: int):
 
     subjects = _build_pdf_subject_sections(target_user)
 
-    # ✅ latest attempted test for this student (for Test No / Test Date)
     latest_test = (
         UserTest.objects
         .filter(user=target_user)
@@ -3791,12 +3833,9 @@ def pdf_report(request, student_id: int):
     test_dt = latest_test.created_at if latest_test else None
     test_dt_str = "-"
     if test_dt:
-        # Convert to Asia/Kolkata timezone for correct display
-        # First make it timezone-aware as UTC (assuming stored as UTC), then convert
         kolkata_tz = ZoneInfo("Asia/Kolkata")
         utc_tz = ZoneInfo("UTC")
         if test_dt.tzinfo is None:
-            # Naive datetime - treat as UTC first, then convert to local
             test_dt_aware = test_dt.replace(tzinfo=utc_tz)
         else:
             test_dt_aware = test_dt
@@ -3871,7 +3910,6 @@ def pdf_report(request, student_id: int):
     story.append(Paragraph("Student Self-Diagnostic Test Report", title_style))
     story.append(Spacer(1, 6))
 
-    # Student info box includes Test No and Test Date
     info_data = [
         [f"Student Name: {student_info['Student Name']}", f"Username: {student_info['Username']}"],
         [f"School: {student_info['School']}", f"Class: {student_info['Class']}"],
@@ -3980,17 +4018,14 @@ def pdf_report(request, student_id: int):
     pdf_bytes = buffer.getvalue()
     buffer.close()
 
-    # ==========================================================
-    # ✅ NEW: Optional WhatsApp send trigger (no UI change)
-    # Call: /pdf-report/<id>/?send_whatsapp=1
-    # ==========================================================
+
     send_whatsapp = request.GET.get("send_whatsapp", "0") == "1"
     if send_whatsapp:
         try:
             phone10 = _normalize_phone(student_obj.contact)
             if len(phone10) == 10:
                 wa_message = (
-                    f"Hi {student_info['Student Name']}, your SDS PDF report is ready ✅\n"
+                    f"Hi {student_info['Student Name']}, your SDS PDF report is ready \n"
                     f"Total Score: {overall_int}%\n"
                     f"Test No: {student_info['Test No']} | Test Date: {student_info['Test Date']}\n"
                     f"Please check the attached report and focus on weak topics."
@@ -4007,8 +4042,11 @@ def pdf_report(request, student_id: int):
             else:
                 print("WhatsApp send skipped: invalid student phone:", student_obj.id, student_obj.contact)
         except Exception as e:
-            # don't break PDF response if WhatsApp fails
             print("WhatsApp send failed:", str(e))
+
+    # Also support sending via email
+    # Email is now sent via the 'Send Report' button on the report page
+    # Removed automatic email sending
 
     download = request.GET.get("download", "0") == "1"
     filename = f"student_diagnostic_report_{target_user.username}.pdf"
@@ -4019,14 +4057,250 @@ def pdf_report(request, student_id: int):
     return resp
 
 
+@login_required
+def print_report(request, student_id: int):
+    """
+    Renders an A4 printable HTML report that can be printed using window.print()
+    """
+    user = request.user
 
-# Lines 3574-3579 (REMOVED - duplicate of _perf_label at line 2957)
-# def _perf_label(score):
-#     if score >= 75:
-#         return "Excellent"
-#     if score >= 50:
-#         return "Average"
-#     return "Needs Improvement"
+    is_admin_or_teacher = _is_admin_or_teacher(user)
+    
+    if not is_admin_or_teacher:
+        if not hasattr(user, "student") or user.student.id != student_id:
+            return HttpResponseForbidden("Not allowed.")
+        student_obj = user.student
+        target_user = student_obj.user
+    else:
+        student_obj = get_object_or_404(Student, id=student_id)
+        
+        if not _can_manage_all(user):
+            if not _teacher_can_access_student(user, student_obj):
+                return HttpResponseForbidden("You can only access reports for students in your assigned grade/board/batch.")
+        
+        target_user = student_obj.user
+
+    # Get overall percentage
+    overall_percent = _compute_overall_percent(target_user)
+    overall_int = int(round(overall_percent))
+    prev_overall_int = _compute_previous_overall_from_tests(target_user)
+
+    # Get latest test info
+    latest_test = (
+        UserTest.objects
+        .filter(user=target_user)
+        .order_by("-created_at", "-test_number")
+        .first()
+    )
+
+    test_no = latest_test.test_number if latest_test else None
+    test_dt = latest_test.created_at if latest_test else None
+    test_dt_str = "-"
+    if test_dt:
+        kolkata_tz = ZoneInfo("Asia/Kolkata")
+        utc_tz = ZoneInfo("UTC")
+        if test_dt.tzinfo is None:
+            test_dt_aware = test_dt.replace(tzinfo=utc_tz)
+        else:
+            test_dt_aware = test_dt
+        test_dt_str = test_dt_aware.astimezone(kolkata_tz).strftime("%d-%m-%Y %I:%M %p")
+
+    # Build subject data for the template
+    subject_sections = _build_pdf_subject_sections(target_user)
+
+    # Format subjects for template
+    subjects = []
+    for sec in subject_sections:
+        chapters = []
+        for row in sec["rows"]:
+            chapters.append({
+                "name": row[1],
+                "total": int(row[2]),
+                "correct": int(row[3]),
+                "unknown": int(row[4]),
+                "coverage": row[5]
+            })
+        subjects.append({
+            "name": sec["subject"],
+            "chapters": chapters,
+            "weak_topics": sec["weak_topics"]
+        })
+
+    # Get logo URL
+    logo_url = ""
+    try:
+        from django.templatetags.static import static
+        logo_url = static('img/logo.webp')
+    except Exception as e:
+        # Fallback: construct URL from settings
+        try:
+            logo_url = f"{settings.STATIC_URL}img/logo.webp"
+        except:
+            logo_url = "/static/img/logo.webp"
+
+    context = {
+        "student_name": student_obj.student_name or (target_user.get_full_name() or target_user.username),
+        "username": target_user.username,
+        "school": student_obj.school or "-",
+        "class": student_obj.grade or "-",
+        "board": student_obj.board or "-",
+        "gender": student_obj.gender or "-",
+        "test_no": str(test_no) if test_no else "1",
+        "test_date": test_dt_str,
+        "total_score": f"{overall_int}%",
+        "previous_score": f"{prev_overall_int}%",
+        "subjects": subjects,
+        "logo_url": logo_url,
+    }
+
+    response = render(request, "printable_report.html", context)
+    response['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response['Pragma'] = 'no-cache'
+    response['Expires'] = '0'
+    return response
+
+
+@require_POST
+@csrf_protect
+@login_required
+def send_report_email_api(request):
+    """
+    API endpoint to send the printable report PDF via email.
+    Uses the same HTML template as print-report (printable_report.html)
+    """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        data = json.loads(request.body)
+        student_id = data.get('student_id')
+        
+        if not student_id:
+            return JsonResponse({'success': False, 'msg': 'Student ID is required'}, status=400)
+        
+        # Get the student
+        student = get_object_or_404(Student, id=student_id)
+        
+        # Check permission - user must be the student or admin/teacher
+        if not (
+            request.user.is_superuser
+            or (hasattr(request.user, 'teacheradmin') and request.user.teacheradmin.role in ('Admin', 'Teacher'))
+            or (hasattr(request.user, 'student') and request.user.student.id == student.id)
+        ):
+            return JsonResponse({'success': False, 'msg': 'Permission denied'}, status=403)
+        
+        # Check if student has email
+        if not student.email:
+            return JsonResponse({'success': False, 'msg': 'Student does not have an email address'}, status=400)
+        
+        # Get the target user (student's user)
+        target_user = student.user
+        
+        # Build the same context as print_report view
+        overall_percent = _compute_overall_percent(target_user)
+        overall_int = int(round(overall_percent))
+        prev_overall_int = _compute_previous_overall_from_tests(target_user)
+        
+        # Get latest test info
+        latest_test = (
+            UserTest.objects
+            .filter(user=target_user)
+            .order_by("-created_at", "-test_number")
+            .first()
+        )
+        
+        test_no = latest_test.test_number if latest_test else None
+        test_dt = latest_test.created_at if latest_test else None
+        test_dt_str = "-"
+        if test_dt:
+            kolkata_tz = ZoneInfo("Asia/Kolkata")
+            utc_tz = ZoneInfo("UTC")
+            if test_dt.tzinfo is None:
+                test_dt_aware = test_dt.replace(tzinfo=utc_tz)
+            else:
+                test_dt_aware = test_dt
+            test_dt_str = test_dt_aware.astimezone(kolkata_tz).strftime("%d-%m-%Y %I:%M %p")
+        
+        # Build subject data for the template
+        subject_sections = _build_pdf_subject_sections(target_user)
+        
+        # Format subjects for template
+        subjects = []
+        for sec in subject_sections:
+            chapters = []
+            for row in sec["rows"]:
+                chapters.append({
+                    "name": row[1],
+                    "total": int(row[2]),
+                    "correct": int(row[3]),
+                    "unknown": int(row[4]),
+                    "coverage": row[5]
+                })
+            subjects.append({
+                "name": sec["subject"],
+                "chapters": chapters,
+                "weak_topics": sec["weak_topics"]
+            })
+        
+        # Get logo URL - use absolute URL for weasyprint
+        logo_url = request.build_absolute_uri("/static/img/logo.webp")
+        
+        context = {
+            "student_name": student.student_name or (target_user.get_full_name() or target_user.username),
+            "username": target_user.username,
+            "school": student.school or "-",
+            "class": student.grade or "-",
+            "board": student.board or "-",
+            "gender": student.gender or "-",
+            "test_no": str(test_no) if test_no else "1",
+            "test_date": test_dt_str,
+            "total_score": f"{overall_int}%",
+            "previous_score": f"{prev_overall_int}%",
+            "subjects": subjects,
+            "logo_url": logo_url,
+        }
+        
+        # Render the HTML template
+        from django.template.loader import render_to_string
+        html_content = render_to_string("printable_report.html", context)
+        
+        # Try to convert HTML to PDF using weasyprint
+        try:
+            from weasyprint import HTML
+            pdf_buffer = BytesIO()
+            HTML(string=html_content, base_url=request.build_absolute_uri("/")).write_pdf(pdf_buffer)
+            pdf_bytes = pdf_buffer.getvalue()
+            pdf_buffer.close()
+        except Exception as weasyprint_error:
+            # Fallback to existing PDF generation if weasyprint fails
+            logger.warning(f"Weasyprint failed, using fallback: {weasyprint_error}")
+            pdf_bytes, _ = _generate_pdf_bytes_for_student(student, target_user)
+        
+        # Generate filename
+        filename = f"Student_Report_{student.student_name.replace(' ', '_')}.pdf"
+        
+        # Send email
+        email_sent = send_report_pdf_on_email(
+            student_email=student.email,
+            pdf_bytes=pdf_bytes,
+            filename=filename,
+            student_name=student.student_name,
+            subject_name="All Subjects",
+            subject_percent=str(overall_int),
+            overall_percent=str(overall_int),
+            student_obj=student
+        )
+        
+        if email_sent:
+            return JsonResponse({'success': True, 'msg': 'Report sent successfully'})
+        else:
+            return JsonResponse({'success': False, 'msg': 'Failed to send email. Please try again.'})
+            
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        logger.error(f"Error sending report email: {str(e)}", exc_info=True)
+        return JsonResponse({'success': False, 'msg': f'Error: {str(e)}'}, status=500)
 
 
 @login_required
@@ -4058,26 +4332,22 @@ def report(request):
 
     subject_ids = [c.subject_id for c in coverages]
 
-    # Fetch topics + chapter + subject in one go
     topics = (
         Topic.objects
         .filter(chapter__subject_id__in=subject_ids)
         .select_related("chapter", "chapter__subject")
     )
 
-    # Map: subject_id -> list of Topic objects
     topics_by_subject = {}
     for t in topics:
         sid = t.chapter.subject_id
         topics_by_subject.setdefault(sid, []).append(t)
 
-    # Total topics per subject for latest coverage %
     total_topics_map = {}
     for t in topics:
         sid = t.chapter.subject_id
         total_topics_map[sid] = total_topics_map.get(sid, 0) + 1
 
-    # Question count per topic (for PDF "Total")
     q_counts = (
         Question.objects
         .filter(topic_id__in=[t.id for t in topics])
@@ -4086,10 +4356,10 @@ def report(request):
     )
     question_count_by_topic = {x["topic_id"]: x["total"] for x in q_counts}
 
-    # Latest score per subject from latest UserTest.correct_topics
+    
     latest_score_map = {}
-    latest_correct_map = {}  # subject_id -> set(correct_topic_ids)
-    latest_attempted_map = {}  # subject_id -> set(attempted_topic_ids) (if exists)
+    latest_correct_map = {} 
+    latest_attempted_map = {} 
 
     for c in coverages:
         latest_test = (
@@ -4108,7 +4378,6 @@ def report(request):
             correct_ids = set(latest_test.correct_topics or [])
             latest_correct_map[c.subject_id] = correct_ids
 
-            # OPTIONAL: if you add attempted_topics in the model (recommended)
             attempted_ids = set(getattr(latest_test, "attempted_topics", []) or [])
             latest_attempted_map[c.subject_id] = attempted_ids
 
@@ -4126,7 +4395,6 @@ def report(request):
         "remaining": remaining,
     }
 
-    # Recommendations (same as earlier backend logic)
     focus_recs = []
     strength_recs = []
 
@@ -4151,7 +4419,6 @@ def report(request):
                 "topics": [f"{t.chapter.name} → {t.name}" for t in covered_topics],
             })
 
-    # ✅ PDF payload in screenshot-like format
     pdf_subjects = []
     for c in coverages:
         sid = c.subject_id
@@ -4166,9 +4433,6 @@ def report(request):
         for t in topics_by_subject.get(sid, []):
             total_q = question_count_by_topic.get(t.id, 0)
 
-            # --- Weak vs Not Attempted logic ---
-            # If you have attempted_topics: Not Attempted = not attempted
-            # Otherwise fallback: Not Attempted = not covered (best effort)
             has_attempted_tracking = len(attempted_ids) > 0
 
             if has_attempted_tracking:
@@ -4178,7 +4442,6 @@ def report(request):
                     accuracy = "NA" if total_q == 0 else "0%"
                     not_attempted_list.append(f"{t.chapter.name} → {t.name}")
                 else:
-                    # attempted
                     if t.id in correct_ids:
                         status = "Strong"
                         correct_q = total_q
@@ -4189,7 +4452,6 @@ def report(request):
                         accuracy = "0%" if total_q > 0 else "NA"
                         weak_list.append(f"{t.chapter.name} → {t.name}")
             else:
-                # fallback without attempted tracking
                 if t.id in covered_ids:
                     status = "Strong"
                     correct_q = total_q
@@ -4200,11 +4462,10 @@ def report(request):
                     accuracy = "NA" if total_q == 0 else "0%"
                     not_attempted_list.append(f"{t.chapter.name} → {t.name}")
 
-            # Include only Weak/Not Attempted rows in table (like your sample PDF)
             if status in ("Weak", "Not Attempted"):
                 rows.append([
-                    t.chapter.name,          # Topic column (chapter)
-                    t.name,                  # Sub-topic column (topic)
+                    t.chapter.name,          
+                    t.name,                  
                     total_q,
                     correct_q,
                     accuracy,
@@ -4248,11 +4509,11 @@ def report(request):
         "focus_recs": focus_recs,
         "strength_recs": strength_recs,
         "pdf_payload": pdf_payload,
+        "student":student_obj,
     }
     return render(request, "report.html", context)
 
 def ssc_state(request):
-    # Fetch subjects for 10th Grade State Board
     subjects = Subject.objects.filter(
         grade__icontains='10',
         board__icontains='State'
@@ -4274,7 +4535,6 @@ def ssc_state(request):
     return render(request, '10th_state.html', {'study_material': study_material})
 
 def ssc_cbse(request):
-    # Fetch subjects for 10th Grade CBSE Board
     subjects = Subject.objects.filter(
         grade__icontains='10',
         board__icontains='CBSE'
@@ -4296,7 +4556,6 @@ def ssc_cbse(request):
     return render(request, '10th_cbse.html', {'study_material': study_material})
 
 def hsc_state(request):
-    # Fetch subjects for 12th Grade State Board
     subjects = Subject.objects.filter(
         grade__icontains='12',
         board__icontains='State'
@@ -4318,7 +4577,6 @@ def hsc_state(request):
     return render(request, '12th_state.html', {'study_material': study_material})
 
 def hsc_cbse(request):
-    # Fetch subjects for 12th Grade CBSE Board
     subjects = Subject.objects.filter(
         grade__icontains='12',
         board__icontains='CBSE'
@@ -4342,10 +4600,7 @@ def hsc_cbse(request):
 
 
 
-#######################################
-#######################################
 
-# You can expand these lists anytime based on what you store in Student.board
 STATE_ALIASES = {
     "STATE", "STATE BOARD", "STATEBOARD", "SSC", "MSBSHSE", "MAHARASHTRA", "MAHARASHTRA BOARD",
 }
@@ -4367,7 +4622,6 @@ def _normalize_grade(raw: str) -> str:
     if g in {"12", "12th", "twelfth", "xii"}:
         return "12"
 
-    # fallback: keep only digits if present
     digits = "".join(ch for ch in g if ch.isdigit())
     if digits in {"10", "12"}:
         return digits
@@ -4383,15 +4637,13 @@ def _normalize_board(raw: str) -> str:
         return ""
     b = str(raw).strip().upper()
     b_compact = b.replace(".", "").replace("-", " ").replace("_", " ")
-    b_compact = " ".join(b_compact.split())  # collapse spaces
+    b_compact = " ".join(b_compact.split()) 
 
-    # try direct contains checks first (more forgiving)
     if "CBSE" in b_compact:
         return "CBSE"
     if "STATE" in b_compact or "SSC" in b_compact or "MAHARASHTRA" in b_compact or "MSBSHSE" in b_compact:
         return "STATE"
 
-    # exact match fallback
     if b_compact in CBSE_ALIASES:
         return "CBSE"
     if b_compact in STATE_ALIASES:
@@ -4407,7 +4659,6 @@ def study_material_redirect(request):
     """
     user = request.user
 
-    # user.student exists? (your Student model uses OneToOneField(User))
     student = getattr(user, "student", None)
     if not student:
         raise Http404("Student profile not found for this user.")
@@ -4429,7 +4680,6 @@ def study_material_redirect(request):
     if not template_name:
         raise Http404("No study materials available for this grade/board combination.")
 
-    # Fetch study material data based on grade and board
     subjects = Subject.objects.filter(
         grade__icontains=grade,
         board__icontains=board
@@ -4456,9 +4706,7 @@ def study_material_redirect(request):
     })
 
 
-# =====================================================
-# API: Student Progress/Coverage Stats
-# =====================================================
+
 @login_required
 def api_student_progress(request):
     """
@@ -4470,22 +4718,18 @@ def api_student_progress(request):
     
     user = request.user
     
-    # Get overall coverage
     overall = OverallCoverage.objects.filter(user=user).first()
     overall_percent = float(overall.overall_percent) if overall else 0.0
     
-    # Get grade and board from overall or student
     grade = overall.grade if overall else ""
     board = overall.board if overall else ""
     
-    # Get subject-level coverage
     subject_coverages = SubjectCoverage.objects.filter(user=user).select_related('subject')
     
     subjects_data = []
     for sc in subject_coverages:
         subject = sc.subject
         
-        # Get chapter details
         chapters = Chapter.objects.filter(subject=subject).prefetch_related('topics')
         chapter_details = []
         
@@ -4493,7 +4737,6 @@ def api_student_progress(request):
             topics = chapter.topics.all()
             total_topics = topics.count()
             
-            # Get coverage for this chapter from chapter_coverage JSON
             chapter_cov = sc.chapter_coverage.get(str(chapter.id), {})
             covered_topics = chapter_cov.get('covered', 0)
             chapter_percent = chapter_cov.get('percent', 0)
@@ -4515,7 +4758,6 @@ def api_student_progress(request):
             'chapters': chapter_details
         })
     
-    # Get test history
     from .models import UserTest
     tests = UserTest.objects.filter(user=user).select_related('subject').order_by('-created_at')[:10]
     
@@ -4541,4 +4783,3 @@ def api_student_progress(request):
         }
     })
 
-##########################

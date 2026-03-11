@@ -5,6 +5,7 @@
     <meta charset="UTF-8" />
     <title>Student Diagnostic System</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="{% static 'img/logo.webp' %}" />
 
     <link rel="stylesheet" href="{% static 'css/student-dashboard.css' %}" />
     <link rel="stylesheet" href="{% static 'css/gap-analysis.css' %}" />
@@ -32,21 +33,31 @@
       rel="stylesheet"
     />
 
+    <!-- jsPDF and autoTable for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script>
+      // Initialize lucide icons after the library loads
+      lucide.createIcons();
+    </script>
   </head>
 
   <body>
-    <!-- ===== Header ===== -->
+    <!-- Header -->
     <nav
       class="navbar navbar-expand-lg navbar-light bg-white border-bottom py-1 sticky-top"
     >
       <div class="container-fluid px-4">
         <div class="d-flex align-items-center">
           <div class="brand-icon me-2">
-            <i class="bi bi-mortarboard-fill text-white"></i>
+            <img src="{% static 'img/logo.webp' %}" alt="Logo" style="height: 60px; width: auto;" />
           </div>
           <div>
             <h5 class="mb-0 fw-bold fs-6">Student Diagnostic System</h5>
@@ -59,7 +70,7 @@
           <div class="text-end me-3 d-none d-md-block">
             <div class="fw-bold text-dark fs-6">{{student.student_name}}</div>
             <div class="text-muted" style="font-size: 0.75rem">
-              Grade {{student.grade}}
+              Grade {{student.grade}} ({{student.board}})
             </div>
           </div>
           <div class="avatar-circle me-3">JS</div>
@@ -73,7 +84,7 @@
       </div>
     </nav>
 
-    <!-- ===== Tabs ===== -->
+    <!-- Tabs -->
     <div class="tabs">
       <div class="tabs-left">
         <a
@@ -109,22 +120,104 @@
         </a>
       </div>
 
-      <!-- ✅ Right corner download button -->
+      <!-- Right corner download button -->
       <div class="tabs-right ms-auto">
         <a
           href="{% url 'study_material' %}"
-          class="btn btn-sm d-flex align-items-center gap-2"
-          style="background: linear-gradient(90deg, #0d6efd, #0891b2); color: white; border-radius: 14px;"
+          class="btn btn-sm d-flex align-items-center gap-2 download-btn"
+          style="
+            background: linear-gradient(90deg, #0d6efd, #0891b2);
+            color: white;
+            border-radius: 14px;
+          "
           target="_blank"
         >
           <i class="bi bi-download"></i>
-          <span>Download Imp Questions and Solutions pdf</span>
+          <span class="btn-text">Download Imp Questions and Solutions</span>
         </a>
       </div>
     </div>
 
-    {% block content %} 
-    {% endblock %}
+    <style>
+      @media (max-width: 768px) {
+        .tabs {
+          flex-direction: column;
+          align-items: stretch;
+          padding: 8px 10px;
+          gap: 8px;
+        }
+        
+        .tabs-left {
+          overflow-x: auto;
+          scrollbar-width: none;
+          gap: 8px;
+          padding-bottom: 4px;
+        }
+        
+        .tabs-left::-webkit-scrollbar {
+          display: none;
+        }
+        
+        .tabs-left a {
+          font-size: 12px;
+          padding: 8px 10px;
+          border-radius: 8px;
+          white-space: nowrap;
+        }
+        
+        .tabs-left a.active {
+          background: #e6f4fb;
+        }
+        
+        .tabs-left a.active::after {
+          display: none;
+        }
+        
+        .tabs-right {
+          width: 100%;
+        }
+        
+        .tabs-right .btn {
+          width: 100%;
+          justify-content: center;
+          padding: 10px 14px;
+        }
+        
+        .tabs-right .btn-text {
+          display: none;
+        }
+        
+        .tabs-right .btn::after {
+          content: 'Download';
+        }
+        
+        .navbar .brand-icon img {
+          height: 45px !important;
+        }
+        
+        .navbar h5 {
+          font-size: 14px !important;
+        }
+        
+        .navbar small {
+          display: none !important;
+        }
+        
+        footer .container-fluid {
+          flex-direction: column;
+          text-align: center;
+          gap: 8px;
+        }
+        
+        footer .d-flex {
+          flex-direction: column;
+          align-items: center !important;
+          gap: 4px;
+        }
+      }
+    </style>
+
+    {% block content %} {% endblock %}
 
     <footer class="bg-light py-3 border-top">
       <div class="container-fluid">
@@ -155,6 +248,11 @@
 
     <script>
       document.getElementById("year").textContent = new Date().getFullYear();
+    </script>
+
+    <script>
+      // Initialize lucide icons
+      lucide.createIcons();
     </script>
 
     <script src="{% static 'js/student-dashboard.js' %}"></script>

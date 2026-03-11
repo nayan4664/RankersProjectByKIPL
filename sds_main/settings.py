@@ -25,8 +25,7 @@ SECRET_KEY = 'django-insecure-)-#wj42wfm88kx+@@_pc2++83-7f9yls%kw2l+n8kfq6fas6u*
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
-
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["192.168.0.109", "127.0.0.1", "localhost"]
 
 
 # Application definition
@@ -54,7 +53,7 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'sds_main.urls'
 
-TEMPLATES = [
+TEMPLATES = [    
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': ['templates'],
@@ -79,7 +78,7 @@ WSGI_APPLICATION = 'sds_main.wsgi.application'
 DATABASES = {
    'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'rankers_db',
+        'NAME': 'sds_db',
         'USER': 'root',
         'PASSWORD': '',
         'HOST': 'localhost',
@@ -183,20 +182,33 @@ OTP_MAX_ATTEMPTS = 5
 OTP_EXPIRY_SECONDS = MSG91_OTP_EXPIRY_MINUTES * 60
 
 # ============================
-# WhatsApp Cloud API (Meta)
+# Email Configuration (SMTP)
+# ============================
+
+EMAIL_ENABLED = True
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'therankersacademyngp@gmail.com'
+EMAIL_HOST_PASSWORD = 'bniu pgxo vith gzma'  # App password
+DEFAULT_FROM_EMAIL = "Ranker's Academy <therankersacademyngp@gmail.com>"
+
+# ============================
+# WhatsApp Cloud API 
 # ============================
 
 WHATSAPP_ENABLED = True
-WHATSAPP_MOCK_MODE = True   # ✅ Keep True in development, set False in production
+WHATSAPP_MOCK_MODE = True   
 
 WHATSAPP_CLOUD_API_VERSION = "v21.0"
-WHATSAPP_PHONE_NUMBER_ID = ""      # from Meta dashboard
-WHATSAPP_ACCESS_TOKEN = ""         # permanent token recommended
+WHATSAPP_PHONE_NUMBER_ID = ""     
+WHATSAPP_ACCESS_TOKEN = ""         
 WHATSAPP_DEFAULT_COUNTRY_CODE = "91"
 
-# ✅ Template-first settings
-WHATSAPP_TEMPLATE_NAME = "sds_report_ready"   # your approved template name
-WHATSAPP_TEMPLATE_LANGUAGE = "en_IN"          # or "en", "en_IN" depending on what you set in template
+
+WHATSAPP_TEMPLATE_NAME = "sds_report_ready"   
+WHATSAPP_TEMPLATE_LANGUAGE = "en_IN"         
 
 # Logging configuration for debugging OTP issues
 LOGGING = {

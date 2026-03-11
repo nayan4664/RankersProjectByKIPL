@@ -4,6 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="{% static 'img/logo.webp' %}" />
     <title>Syllabus Management</title>
     <link rel="stylesheet" href="{% static 'css/syllabus-management.css' %}" />
   </head>
@@ -149,7 +150,9 @@
                     title="Upload Important Questions & Solutions"
                   >
                     <svg class="icon" style="color: white" viewBox="0 0 24 24">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                      <path
+                        d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"
+                      />
                     </svg>
                   </button>
                 </div>
@@ -222,8 +225,7 @@
                           <div
                             class="mcq-option {% if mcq.correct_answer == 'A' %}correct{% endif %}"
                           >
-                            <span class="option-key">A.</span> {{ mcq.option_a }} 
-                            {% if mcq.correct_answer == 'A' %}
+                            <span class="option-key">A.</span> {{ mcq.option_a }} {% if mcq.correct_answer == 'A' %}
                             <span class="correct-badge">Correct</span>
                             {% endif %}
                           </div>
@@ -231,8 +233,7 @@
                           <div
                             class="mcq-option {% if mcq.correct_answer == 'B' %}correct{% endif %}"
                           >
-                            <span class="option-key">B.</span> {{ mcq.option_b }} 
-                            {% if mcq.correct_answer == 'B' %}
+                            <span class="option-key">B.</span> {{ mcq.option_b }} {% if mcq.correct_answer == 'B' %}
                             <span class="correct-badge">Correct</span>
                             {% endif %}
                           </div>
@@ -240,8 +241,7 @@
                           <div
                             class="mcq-option {% if mcq.correct_answer == 'C' %}correct{% endif %}"
                           >
-                            <span class="option-key">C.</span> {{ mcq.option_c }} 
-                            {% if mcq.correct_answer == 'C' %}
+                            <span class="option-key">C.</span> {{ mcq.option_c }} {% if mcq.correct_answer == 'C' %}
                             <span class="correct-badge">Correct</span>
                             {% endif %}
                           </div>
@@ -250,7 +250,7 @@
                           <div
                             class="mcq-option {% if mcq.correct_answer == 'D' %}correct{% endif %}"
                           >
-                            <span class="option-key">D.</span> {{ mcq.option_d}} 
+                            <span class="option-key">D.</span> {{ mcq.option_d}}
                             {% if mcq.correct_answer == 'D' %}
                             <span class="correct-badge">Correct</span>
                             {% endif %}
@@ -313,9 +313,8 @@
       </div>
     </div>
 
-    <!-- ========================= -->
     <!-- ADD SUBJECT MODAL -->
-    <!-- ========================= -->
+
     {% if can_manage_all %}
     <div class="modal-overlay" id="addSubjectModal">
       <div class="modal">
@@ -363,7 +362,7 @@
             </select>
           </div>
 
-          <!-- ✅ Batch -->
+          <!--  Batch -->
           <div class="form-group">
             <label class="form-label">Batch</label>
             <input
@@ -386,9 +385,8 @@
     </div>
     {% endif %}
 
-    <!-- ========================= -->
     <!-- ADD CHAPTER MODAL -->
-    <!-- ========================= -->
+
     <div class="modal-overlay" id="addChapterModal">
       <div class="modal">
         <button class="modal-close" onclick="closeChapterModal()">
@@ -427,9 +425,8 @@
       </div>
     </div>
 
-    <!-- ========================= -->
     <!-- ADD TOPIC MODAL -->
-    <!-- ========================= -->
+
     <div class="modal-overlay" id="addTopicModal">
       <div class="modal">
         <button class="modal-close" onclick="closeTopicModal()">
@@ -468,9 +465,8 @@
       </div>
     </div>
 
-    <!-- ========================= -->
     <!-- ADD MCQ MODAL -->
-    <!-- ========================= -->
+
     <div class="modal-overlay" id="addMcqModal">
       <div class="modal" style="width: 520px">
         <button class="modal-close" onclick="closeMcqModal()">
@@ -569,9 +565,8 @@
       </div>
     </div>
 
-    <!-- ========================= -->
-    <!-- EDIT SUBJECT (Admin/Superadmin only) -->
-    <!-- ========================= -->
+    <!-- EDIT SUBJECT -->
+
     {% if can_manage_all %}
     <div class="modal-overlay" id="editSubjectModal">
       <div class="modal">
@@ -631,7 +626,7 @@
             </select>
           </div>
 
-          <!-- ✅ Batch -->
+          <!-- Batch -->
           <div class="form-group">
             <label class="form-label">Batch</label>
             <input
@@ -829,7 +824,11 @@
         <h2 class="modal-title">Upload Important Questions & Solutions</h2>
         <p id="impChapterName" class="modal-subtitle"></p>
 
-        <form method="POST" id="uploadImpQuestionsForm" enctype="multipart/form-data">
+        <form
+          method="POST"
+          id="uploadImpQuestionsForm"
+          enctype="multipart/form-data"
+        >
           {% csrf_token %}
           <input type="hidden" name="chapter_id" id="impChapterId" />
 
@@ -841,7 +840,9 @@
               class="form-input"
               accept=".pdf,.doc,.docx"
             />
-            <small class="form-hint">Upload PDF containing important questions (optional)</small>
+            <small class="form-hint"
+              >Upload PDF containing important questions (optional)</small
+            >
           </div>
 
           <div class="form-group">
@@ -852,7 +853,9 @@
               class="form-input"
               accept=".pdf,.doc,.docx"
             />
-            <small class="form-hint">Upload PDF containing solutions (optional)</small>
+            <small class="form-hint"
+              >Upload PDF containing solutions (optional)</small
+            >
           </div>
 
           <div class="modal-actions">
@@ -869,7 +872,6 @@
       </div>
     </div>
 
-    <!-- ONLY UI JS -->
     <script src="{% static 'js/syllabus-management.js' %}"></script>
 
     <script>
@@ -880,7 +882,7 @@
         document.getElementById("editSubjectBatch").value = batch;
 
         const form = document.getElementById("editSubjectForm");
-        const tpl = form.getAttribute("data-url-template"); // e.g. /edit-subject/0/
+        const tpl = form.getAttribute("data-url-template");
         form.action = tpl.replace("/0/", `/${id}/`);
 
         document.getElementById("editSubjectModal").classList.add("active");
@@ -889,17 +891,22 @@
       // Imp Questions Modal Functions
       function openImpQuestionsModal(chapterId, chapterName) {
         document.getElementById("impChapterId").value = chapterId;
-        document.getElementById("impChapterName").textContent = "Chapter: " + chapterName;
-        
+        document.getElementById("impChapterName").textContent =
+          "Chapter: " + chapterName;
+
         // Set form action
         const form = document.getElementById("uploadImpQuestionsForm");
         form.action = "/upload-imp-questions/" + chapterId + "/";
-        
-        document.getElementById("uploadImpQuestionsModal").classList.add("active");
+
+        document
+          .getElementById("uploadImpQuestionsModal")
+          .classList.add("active");
       }
 
       function closeImpQuestionsModal() {
-        document.getElementById("uploadImpQuestionsModal").classList.remove("active");
+        document
+          .getElementById("uploadImpQuestionsModal")
+          .classList.remove("active");
         // Reset form
         document.getElementById("uploadImpQuestionsForm").reset();
       }

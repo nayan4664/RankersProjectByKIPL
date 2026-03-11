@@ -4,6 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="shortcut icon" type="image/png" href="{% static 'img/logo.webp' %}" />
     <title>Student Registration - SDS</title>
 
     <!-- Bootstrap 5 CSS -->
@@ -21,9 +22,9 @@
   </head>
   <body>
     <div class="registration-container">
-      <div class="text-center mb-4">
+      <div class="text-center mb-0">
         <div class="header-logo">
-          <i class="bi bi-mortarboard-fill"></i>
+          <img src="{% static 'img/logo.webp' %}" alt="SDS Logo" style="width: 100%; height: 100%; object-fit: contain; border-radius: 10px;" />
         </div>
         <h1 class="h3 fw-bold text-dark mb-2">Create Student Account</h1>
         <p class="text-muted">Complete all steps to register</p>
@@ -82,6 +83,7 @@
                     required
                   />
                 </div>
+                <div class="invalid-feedback" id="fullNameError"></div>
               </div>
 
               <div class="col-12">
@@ -98,6 +100,7 @@
                     required
                   />
                 </div>
+                <div class="invalid-feedback" id="dateOfBirthError"></div>
               </div>
 
               <div class="col-12">
@@ -111,6 +114,7 @@
                   <option value="other">Other</option>
                   <option value="prefer-not-to-say">Prefer not to say</option>
                 </select>
+                <div class="invalid-feedback" id="genderError"></div>
               </div>
             </div>
           </div>
@@ -130,13 +134,14 @@
                     type="tel"
                     class="form-control"
                     id="phone"
-                    name="phone"
+                    name="phone"    
                     placeholder="1234567890"
                     maxlength="10"
                     required
                   />
                 </div>
                 <div class="form-hint">10-digit mobile number</div>
+                <div class="invalid-feedback" id="phoneError"></div>
               </div>
 
               <div class="col-md-6">
@@ -154,6 +159,7 @@
                     required
                   />
                 </div>
+                <div class="invalid-feedback" id="emailError"></div>
               </div>
 
               <div class="col-12">
@@ -247,6 +253,7 @@
                     placeholder="City"
                     required
                   />
+                  <div class="invalid-feedback" id="cityError"></div>
                 </div>
 
                 <div class="col-md-4">
@@ -298,6 +305,7 @@
                     <option value="Lakshadweep">Lakshadweep</option>
                     <option value="Puducherry">Puducherry</option>
                   </select>
+                  <div class="invalid-feedback" id="stateError"></div>
                 </div>
 
                 <div class="col-md-4">
@@ -313,6 +321,7 @@
                     maxlength="6"
                     required
                   />
+                  <div class="invalid-feedback" id="pincodeError"></div>
                 </div>
               </div>
             </div>
@@ -334,6 +343,7 @@
                   <option value="11">Class 11th</option>
                   <option value="12">Class 12th</option>
                 </select>
+                <div class="invalid-feedback" id="classError"></div>
               </div>
 
               <div class="col-md-6">
@@ -345,6 +355,7 @@
                   <option value="cbse">CBSE</option>
                   <option value="state">State Board</option>
                 </select>
+                <div class="invalid-feedback" id="boardError"></div>
               </div>
 
               <div class="col-12">
@@ -362,6 +373,7 @@
                     required
                   />
                 </div>
+                <div class="invalid-feedback" id="schoolNameError"></div>
               </div>
 
               <div class="col-12">
@@ -454,6 +466,7 @@
                   />
                 </div>
                 <div class="form-hint">At least 6 characters</div>
+                <div class="invalid-feedback" id="passwordError"></div>
               </div>
 
               <div class="col-12">
@@ -471,6 +484,7 @@
                     required
                   />
                 </div>
+                <div class="invalid-feedback" id="confirmPasswordError"></div>
               </div>
             </div>
           </div>
@@ -524,7 +538,7 @@
     <!-- SweetAlert (for Django messages) -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    <script src="{% static 'js/register.js' %}"></script>
+    <script src="{% static 'js/register.js' %}?v=2"></script>
 
     {% if messages %}
     <script>
@@ -532,10 +546,10 @@
         Swal.fire({
           toast: true,
           position: "top",
-          icon: "{{ message.tags }}",
+          icon: "{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% else %}info{% endif %}",
           title: "{{ message|escapejs }}",
           showConfirmButton: false,
-          timer: 2000,
+          timer: 3000,
           timerProgressBar: true,
         });
       {% endfor %}

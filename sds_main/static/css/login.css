@@ -23,15 +23,12 @@ body {
 }
 
 .logo {
-  width: 70px;
-  height: 70px;
+  width: 120px;
+  height: 120px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #0d6efd, #3b82f6);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  font-size: 32px;
   margin: auto;
 }
 
@@ -192,7 +189,6 @@ body {
   color: #64748b;
 }
 
-/* ================= FEATURES ================= */
 @keyframes fadeUp {
   from {
     opacity: 0;
@@ -266,7 +262,7 @@ body {
   color: #0B72F3 !important;
 }
 
-/* ================= MODAL STYLES ================= */
+
 .modal-content {
   border: none;
   border-radius: 20px;
@@ -349,7 +345,7 @@ body {
 }
 
 
-  /* Optional: modal backdrop feel like screenshot */
+ 
   .modal-backdrop.show { opacity: .25; }
 
   .otp-modal { max-width: 560px; }
@@ -436,7 +432,7 @@ body {
     background: #fff;
   }
 
-  /* Match screenshot: outlined blue button with blue text */
+  
   .otp-btn-primary{
     border: 2px solid #3b82f6;
     color: #2563eb;
@@ -447,7 +443,7 @@ body {
     color: #1d4ed8;
   }
 
-  /* Match screenshot: outlined gray button */
+  
   .otp-btn-secondary{
     border: 2px solid #9ca3af;
     color: #6b7280;
@@ -458,9 +454,9 @@ body {
     color: #4b5563;
   }
 
-  /* Verify style (when shown) */
+  
   .otp-btn-success{
-    grid-column: 1 / -1; /* full width if you want it below */
+    grid-column: 1 / -1; 
     border: 2px solid #16a34a;
     color: #16a34a;
   }
@@ -480,3 +476,90 @@ body {
     text-decoration: none;
   }
   .otp-link:hover{ text-decoration: underline; }
+
+/* Mobile Responsive Styles */
+@media (max-width: 768px) {
+  body {
+    padding: 10px;
+  }
+  
+  .logo {
+    width: 90px;
+    height: 90px;
+  }
+  
+  .card {
+    border-radius: 14px;
+  }
+  
+  .feature-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+  
+  .feature-title {
+    font-size: 15px;
+  }
+  
+  .feature-text {
+    font-size: 12px;
+  }
+  
+  .feature-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+  
+  .role {
+    padding: 12px;
+    border-radius: 12px;
+  }
+  
+  .role-icon {
+    width: 38px;
+    height: 38px;
+  }
+  
+  .form-control {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  
+  .btn-primary {
+    padding: 12px;
+    font-size: 14px;
+  }
+  
+  .otp-modal {
+    max-width: 100%;
+    margin: 10px;
+  }
+  
+  .otp-card {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+  
+  .otp-icon {
+    width: 60px;
+    height: 60px;
+  }
+  
+  .otp-icon i {
+    font-size: 28px;
+  }
+  
+  .otp-title {
+    font-size: 18px;
+  }
+  
+  .otp-input {
+    height: 50px;
+    font-size: 18px;
+  }
+  
+  .otp-actions {
+    grid-template-columns: 1fr;
+  }
+}

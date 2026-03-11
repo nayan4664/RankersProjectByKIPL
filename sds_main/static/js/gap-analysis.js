@@ -11,7 +11,6 @@ function toggleContent(btn) {
 
 let activePopup = null;
 
-/* Unknown > 0 */
 document.querySelectorAll(".unknown-pill").forEach((pill) => {
   pill.addEventListener("mouseenter", () => {
     if (activePopup) activePopup.style.display = "none";
@@ -27,7 +26,6 @@ document.querySelectorAll(".unknown-pill").forEach((pill) => {
   });
 });
 
-/* Unknown = 0 */
 document.querySelectorAll(".zero-pill").forEach((pill) => {
   pill.addEventListener("mouseenter", () => {
     if (activePopup) activePopup.style.display = "none";

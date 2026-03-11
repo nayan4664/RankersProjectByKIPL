@@ -20,7 +20,6 @@ body {
   overflow-x: hidden;
 }
 
-/* ===== SUMMARY CARDS ===== */
 .summary-card {
   display: flex;
   align-items: center;
@@ -63,7 +62,6 @@ body {
   font-size: 13px;
 }
 
-/* Known */
 .summary-card.known {
   background: #ecfdf3;
 }
@@ -76,7 +74,6 @@ body {
   color: #16a34a;
 }
 
-/* Partial */
 .summary-card.partial {
   background: #fff7ed;
 }
@@ -89,7 +86,6 @@ body {
   color: #ea580c;
 }
 
-/* Unknown */
 .summary-card.unknown {
   background: #fef2f2;
 }
@@ -102,7 +98,6 @@ body {
   color: #dc2626;
 }
 
-/* ===== SUBJECT BUTTONS ===== */
 .subject-btn {
   border-radius: 25px;
   padding: 8px 18px;
@@ -116,16 +111,14 @@ body {
   color: #fff;
 }
 
-/* ===== CHAPTER CARD ===== */
 .chapter-card {
   border-radius: var(--card-radius);
-  background: #f8f9fa; /* soft light grey */
+  background: #f8f9fa;
   padding: 20px;
   margin-bottom: 18px;
   transition: 0.3s;
 }
 
-/* ===== CHAPTER HEADER ===== */
 .chapter-header {
   cursor: pointer;
   display: flex;
@@ -157,7 +150,6 @@ body {
   transition: transform 0.3s ease;
 }
 
-/* ===== PROGRESS BAR ===== */
 .progress {
   height: 8px;
   border-radius: 10px;
@@ -166,7 +158,6 @@ body {
   transition: width 1.2s ease-in-out;
 }
 
-/* ===== DIVIDER ===== */
 .chapter-divider {
   border-top: 1px solid #dee2e6;
   margin: 15px 0;
@@ -174,14 +165,12 @@ body {
   transition: opacity 0.3s ease;
 }
 
-/* ===== TOPICS SECTION ===== */
 .topics-section {
   max-height: 0;
   overflow: hidden;
   transition: max-height 0.3s ease;
 }
 
-/* ===== TOPIC ROW ===== */
 .topic-row {
   background: #fff;
   border-radius: 8px;
@@ -212,7 +201,6 @@ body {
   padding: 4px 12px;
 }
 
-/* ===== SMALL ANIMATION ===== */
 .fade-in {
   animation: fade 0.5s ease;
 }
@@ -227,7 +215,6 @@ body {
   }
 }
 
-/* Navbar Brand Icon */
 .brand-icon {
   width: 32px;
   height: 32px;
@@ -249,4 +236,74 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
+}
+
+/* Mobile Responsive Styles */
+@media (max-width: 768px) {
+  .summary-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 16px 18px;
+    height: auto;
+    min-height: 90px;
+  }
+  
+  .summary-card .icon-circle {
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
+  }
+  
+  .summary-card h2 {
+    font-size: 24px;
+  }
+  
+  .summary-card .title {
+    font-size: 13px;
+  }
+  
+  .summary-card .desc {
+    font-size: 11px;
+  }
+  
+  .subject-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  
+  .chapter-card {
+    padding: 14px;
+  }
+  
+  .chapter-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  
+  .arrow-btn {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+  }
+  
+  .chapter-title {
+    font-size: 14px;
+    padding-right: 40px;
+  }
+  
+  .topic-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .topic-content {
+    width: 100%;
+  }
+  
+  .badge-mastered {
+    font-size: 11px;
+    padding: 3px 10px;
+  }
 }

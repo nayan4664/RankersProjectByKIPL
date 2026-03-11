@@ -1,15 +1,9 @@
-/* =========================
-   GLOBAL
-========================= */
 body {
   background: #f4f9fc;
   font-family: "DM Sans", sans-serif;
   color: #000;
 }
 
-/* =========================
-   NAVBAR
-========================= */
 .brand-icon {
   width: 32px;
   height: 32px;
@@ -33,9 +27,6 @@ body {
   border-radius: 50%;
 }
 
-/* =========================
-   TABS
-========================= */
 .tabs {
   background: #ffffff;
   padding: 0 16px;
@@ -99,9 +90,6 @@ body {
   color: #2563eb;
 }
 
-/* =========================
-   TEST BANNER
-========================= */
 .test-banner {
   position: relative;
   overflow: hidden;
@@ -202,9 +190,6 @@ body {
   color: #0d6efd;
 }
 
-/* =========================
-   SUBJECT CARDS
-========================= */
 .page-title {
   font-size: 18px;
   font-weight: 600;
@@ -292,7 +277,6 @@ body {
   background: linear-gradient(to right, #ef4444, #dc2626);
 }
 
-/* Dots */
 .dot {
   height: 8px;
   width: 8px;
@@ -308,9 +292,6 @@ body {
   background: #cbd5e1;
 }
 
-/* =========================
-   THIS WEEK FOCUS
-========================= */
 .focus-section {
   border-radius: 16px;
   padding: 22px 26px;
@@ -354,9 +335,6 @@ body {
   margin-top: 6px;
 }
 
-/* =========================
-   ✅ OVERALL PROGRESS CARD (NEW)
-========================= */
 .overall-progress-card {
   border-radius: 22px;
   padding: 25px 22px;
@@ -393,7 +371,6 @@ body {
   color: #0f172a;
 }
 
-/* Title + subtitle */
 .overall-title {
   font-size: 16px;
   font-weight: 600;
@@ -405,9 +382,6 @@ body {
   color: #94a3b8;
 }
 
-/* =========================
-   RESPONSIVE
-========================= */
 @media (max-width: 768px) {
   .tabs {
     flex-direction: column;
@@ -455,9 +429,6 @@ body {
   }
 }
 
-/* =========================
-   ✅ FIX: TOP HEADER CONTENT SMALLER (OVERRIDE)
-========================= */
 .tabs-left a {
   font-size: 14px;
   padding: 12px 14px;
@@ -467,13 +438,11 @@ body {
   font-size: 16px;
 }
 
-/* Banner smaller */
 .test-banner {
   padding: 14px 20px;
   min-height: 80px;
 }
 
-/* Banner icon box smaller */
 .icon-box {
   width: 55px;
   height: 55px;
@@ -484,7 +453,6 @@ body {
   font-size: 26px;
 }
 
-/* Banner heading smaller */
 .banner-content h3 {
   font-size: 18px;
 }
@@ -493,64 +461,54 @@ body {
   font-size: 13px;
 }
 
-/* Start button smaller */
 .start-btn {
   padding: 8px 18px;
   font-size: 14px;
   border-radius: 14px;
 }
 
-/* =========================
-   ✅ NAVBAR FINAL PERFECT SIZE
-   Left = BIG | Right = SMALL + Proper Align
-========================= */
 .navbar {
   padding-top: 12px !important;
   padding-bottom: 12px !important;
 }
 
-/* ✅ LEFT: Big system icon */
 .navbar .brand-icon {
-  width: 46px;
-  height: 46px;
+  width: 70px;
+  height: 60px;
   border-radius: 12px;
+  background: transparent;
+  padding: 0;
 }
 
 .navbar .brand-icon i {
   font-size: 24px;
 }
 
-/* ✅ LEFT: Big system title */
 .navbar h5 {
-  font-size: 20px !important;
+  font-size: 19px !important;
   font-weight: 700 !important;
   margin-bottom: 0 !important;
 }
 
-/* ✅ LEFT: Student portal text */
 .navbar small {
   font-size: 0.78rem !important;
 }
 
-/* ✅ RIGHT: Student name small */
 .navbar .text-end .fw-bold {
   font-size: 14px !important;
   font-weight: 700 !important;
 }
 
-/* ✅ RIGHT: Grade text smaller */
 .navbar .text-end .text-muted {
   font-size: 0.7rem !important;
 }
 
-/* ✅ Avatar proper */
 .navbar .avatar-circle {
   width: 38px;
   height: 38px;
   font-size: 0.85rem;
 }
 
-/* ✅ Exit button proper */
 .navbar .btn.btn-light.btn-sm.rounded-circle {
   width: 38px;
   height: 38px;
