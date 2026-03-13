@@ -1,17 +1,11 @@
-"""
-Scholarship Test Models
-Defines database models for the RTSE-2026 Scholarship Assessment Module
-"""
+
 
 from django.db import models
 from django.utils import timezone
 
 
 class ScholarshipGradeBoard(models.Model):
-    """
-    Normalized Grade and Board combinations for scholarship tests.
-    Optional model for normalizing grade/board pairs.
-    """
+  
     grade = models.CharField(max_length=20, help_text="e.g., 10th, 11th, 12th")
     board = models.CharField(max_length=20, help_text="e.g., CBSE, State, ICSE")
     is_active = models.BooleanField(default=True)
@@ -27,9 +21,7 @@ class ScholarshipGradeBoard(models.Model):
 
 
 class ScholarshipSubject(models.Model):
-    """
-    Subject linked to specific Grade and Board for scholarship test.
-    """
+   
     grade = models.CharField(max_length=20, help_text="e.g., 10th, 11th, 12th")
     board = models.CharField(max_length=20, help_text="e.g., CBSE, State, ICSE")
     name = models.CharField(max_length=100, help_text="e.g., Mathematics, Science")
@@ -46,10 +38,7 @@ class ScholarshipSubject(models.Model):
 
 
 class ScholarshipQuestion(models.Model):
-    """
-    Question model for scholarship test.
-    Each question is linked to a specific Grade, Board, and Subject.
-    """
+   
     ANSWER_CHOICES = [
         ('A', 'Option A'),
         ('B', 'Option B'),
@@ -86,10 +75,7 @@ class ScholarshipQuestion(models.Model):
 
 
 class ScholarshipStudent(models.Model):
-    """
-    Student profile for scholarship test.
-    Stores registration details and OTP verification status.
-    """
+    
     name = models.CharField(max_length=100)
     phone_number = models.CharField(max_length=15, unique=True)
     grade = models.CharField(max_length=20)
@@ -106,10 +92,7 @@ class ScholarshipStudent(models.Model):
 
 
 class ScholarshipOTP(models.Model):
-    """
-    OTP records for scholarship student verification.
-    Tracks OTP generation, verification status, and expiry.
-    """
+   
     student = models.ForeignKey(
         ScholarshipStudent,
         on_delete=models.CASCADE,
@@ -135,9 +118,7 @@ class ScholarshipOTP(models.Model):
 
 
 class ScholarshipTestAttempt(models.Model):
-    """
-    Stores test attempt details including score and scholarship percentage.
-    """
+   
     STATUS_CHOICES = [
         ('started', 'Started'),
         ('in_progress', 'In Progress'),
@@ -166,9 +147,7 @@ class ScholarshipTestAttempt(models.Model):
 
 
 class ScholarshipStudentAnswer(models.Model):
-    """
-    Stores individual student answers for each question in a test attempt.
-    """
+   
     attempt = models.ForeignKey(
         ScholarshipTestAttempt,
         on_delete=models.CASCADE,

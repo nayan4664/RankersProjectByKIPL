@@ -1,9 +1,3 @@
-"""
-OTP Service for Scholarship Test Module
-
-Handles OTP generation, sending, and verification for scholarship student registration.
-Uses MSG91 for actual SMS delivery (same as existing project).
-"""
 
 import random
 import logging
@@ -22,9 +16,7 @@ MAX_RESEND_ATTEMPTS = 3  # Maximum resend attempts
 def generate_otp():
     """
     Generate a random 4-digit OTP code.
-    
-    Returns:
-        str: 4-digit OTP code
+
     """
     return ''.join([str(random.randint(0, 9)) for _ in range(OTP_LENGTH)])
 
@@ -33,26 +25,12 @@ def get_otp_expiry_time():
     """
     Get the expiry time for a new OTP.
     
-    Returns:
-        datetime: Expiry datetime
     """
     return timezone.now() + timedelta(minutes=OTP_EXPIRY_MINUTES)
 
 
 def _msg91_send_otp(phone_10: str, template_id: str = None):
-    """
-    Send OTP using MSG91 API (same as existing project).
-    
-    Args:
-        phone_10: 10-digit phone number
-        template_id: MSG91 template ID for OTP
-    
-    Returns:
-        dict: Response from MSG91 API
-    
-    Raises:
-        RuntimeError: If OTP sending fails
-    """
+   
     import requests
     
     # Get MSG91 configuration
@@ -60,13 +38,11 @@ def _msg91_send_otp(phone_10: str, template_id: str = None):
     if not auth_key:
         raise RuntimeError("MSG91_AUTH_KEY not configured")
     
-    # Use default template if not provided
     if not template_id:
         template_id = getattr(settings, 'MSG91_TEMPLATE_GENERAL', None)
         if not template_id:
             raise RuntimeError("MSG91_TEMPLATE_GENERAL not configured")
     
-    # Construct mobile number with country code
     country_code = getattr(settings, 'MSG91_COUNTRY_CODE', '91')
     mobile_with_cc = f"{country_code}{phone_10}"
     
@@ -118,19 +94,7 @@ def _msg91_send_otp(phone_10: str, template_id: str = None):
 
 
 def _msg91_verify_otp(phone_10: str, otp: str):
-    """
-    Verify OTP using MSG91 API.
-    
-    Args:
-        phone_10: 10-digit phone number
-        otp: OTP code to verify
-    
-    Returns:
-        dict: Response from MSG91 API
-    
-    Raises:
-        RuntimeError: If verification fails
-    """
+   
     import requests
     
     auth_key = getattr(settings, 'MSG91_AUTH_KEY', None)
@@ -163,15 +127,7 @@ def _msg91_verify_otp(phone_10: str, otp: str):
 
 
 def _is_msg91_verified(resp: dict) -> bool:
-    """
-    Check if MSG91 OTP verification was successful.
-    
-    Args:
-        resp: Response from MSG91 verify API
-    
-    Returns:
-        bool: True if verified, False otherwise
-    """
+   
     t = str(resp.get("type", "")).lower()
     s = str(resp.get("status", "")).lower()
     msg = str(resp.get("message", "")).lower()
@@ -190,24 +146,7 @@ def _is_msg91_verified(resp: dict) -> bool:
 
 
 def send_otp(phone_number: str, student=None):
-    """
-    Send OTP to the given phone number for scholarship registration.
-    
-    This function handles the complete OTP sending flow:
-    1. Generate OTP code
-    2. Store OTP in database
-    3. Send OTP via MSG91
-    
-    Args:
-        phone_number: 10-digit phone number
-        student: Optional ScholarshipStudent instance
-    
-    Returns:
-        tuple: (success: bool, message: str)
-    
-    Note:
-        This creates a mock OTP for development/testing when MSG91 is not available.
-    """
+   
     from scholarship_test.models import ScholarshipOTP
     
     # Normalize phone number (keep last 10 digits)
@@ -262,19 +201,7 @@ def send_otp(phone_number: str, student=None):
 
 
 def verify_otp(phone_number: str, otp_code: str):
-    """
-    Verify the OTP entered by the student.
-    
-    Args:
-        phone_number: 10-digit phone number
-        otp_code: 4-digit OTP code
-    
-    Returns:
-        tuple: (success: bool, message: str, student: ScholarshipStudent or None)
-    
-    Note:
-        This function verifies OTP via MSG91 API when available.
-    """
+   
     from scholarship_test.models import ScholarshipOTP, ScholarshipStudent
     
     # Normalize phone number
@@ -345,15 +272,7 @@ def verify_otp(phone_number: str, otp_code: str):
 
 
 def resend_otp(phone_number: str):
-    """
-    Resend OTP to the given phone number.
-    
-    Args:
-        phone_number: 10-digit phone number
-    
-    Returns:
-        tuple: (success: bool, message: str)
-    """
+   
     from scholarship_test.models import ScholarshipOTP
     
     # Normalize phone number
@@ -380,15 +299,7 @@ def resend_otp(phone_number: str):
 
 
 def check_otp_expired(phone_number: str) -> bool:
-    """
-    Check if the most recent OTP for a phone number is expired.
-    
-    Args:
-        phone_number: 10-digit phone number
-    
-    Returns:
-        bool: True if expired, False otherwise
-    """
+   
     from scholarship_test.models import ScholarshipOTP
     
     phone = phone_number.replace('+91', '').replace(' ', '').replace('-', '')
@@ -401,6 +312,6 @@ def check_otp_expired(phone_number: str) -> bool:
     ).order_by('-created_at').first()
     
     if not otp_record:
-        return True  # No OTP found, consider expired
+        return True  
     
     return otp_record.is_expired()

@@ -1,8 +1,4 @@
-"""
-URL Configuration for Scholarship Test Module
 
-Routes for student registration, test taking, and admin management.
-"""
 
 from django.urls import path
 from scholarship_test import views

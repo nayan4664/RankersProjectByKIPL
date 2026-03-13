@@ -1,9 +1,3 @@
-"""
-Django Views for Scholarship Test Module
-
-Views for student registration, test taking, and admin management.
-"""
-
 import json
 import logging
 from datetime import timedelta
@@ -46,24 +40,15 @@ TEST_DURATION_MINUTES = 20
 TOTAL_QUESTIONS = 20
 
 
-# ============================================================================
-# STUDENT VIEWS
-# ============================================================================
+
 
 def scholarship_home(request):
-    """
-    Entry point for scholarship test.
-    Redirects to registration.
-    """
+    
     return redirect('scholarship_test:scholarship_register')
 
 
 def scholarship_register(request):
-    """
-    Combined Scholarship Registration - Single page with multi-stage form.
-    Step 1: Grade, Board, Name, Phone -> Send OTP
-    Step 2: Verify OTP -> Complete registration
-    """
+   
     # Check if user already has session
     if 'scholarship_student_id' in request.session:
         return redirect('scholarship_test:scholarship_dashboard')
@@ -92,10 +77,7 @@ def scholarship_register(request):
 
 
 def scholarship_register_step2(request):
-    """
-    Registration Step 2: Handle POST from combined registration page.
-    Receives grade, board, name, phone and sends OTP.
-    """
+    
     # Check if already registered
     if 'scholarship_student_id' in request.session:
         return redirect('scholarship_test:scholarship_dashboard')
@@ -136,9 +118,7 @@ def scholarship_register_step2(request):
 @require_POST
 @csrf_protect
 def scholarship_send_otp(request):
-    """
-    API endpoint to send OTP.
-    """
+    
     phone = request.POST.get('phone_number', '')
     
     # Normalize phone
@@ -157,9 +137,7 @@ def scholarship_send_otp(request):
 @require_POST
 @csrf_protect
 def scholarship_verify_otp(request):
-    """
-    API endpoint to verify OTP and complete registration.
-    """
+    
     phone = request.POST.get('phone_number', '')
     otp = request.POST.get('otp_code', '')
     
@@ -198,9 +176,7 @@ def scholarship_verify_otp(request):
 @require_POST
 @csrf_protect
 def scholarship_resend_otp(request):
-    """
-    API endpoint to resend OTP.
-    """
+   
     phone = request.POST.get('phone_number', '')
     
     # Normalize phone
@@ -217,9 +193,7 @@ def scholarship_resend_otp(request):
 
 
 def scholarship_dashboard(request):
-    """
-    Scholarship Dashboard - Shows student details and test start button.
-    """
+   
     # Check session
     student_id = request.session.get('scholarship_student_id')
     if not student_id:
@@ -253,10 +227,7 @@ def scholarship_dashboard(request):
 
 
 def scholarship_start_test(request):
-    """
-    Start the scholarship test.
-    Creates a test attempt and redirects to test page.
-    """
+   
     # Check session
     student_id = request.session.get('scholarship_student_id')
     if not student_id:
@@ -297,9 +268,7 @@ def scholarship_start_test(request):
 
 
 def scholarship_test(request, attempt_id):
-    """
-    Scholarship Test Page - Shows questions and timer.
-    """
+    
     # Check session
     student_id = request.session.get('scholarship_student_id')
     if not student_id:
@@ -370,9 +339,7 @@ def scholarship_test(request, attempt_id):
 @require_POST
 @csrf_protect
 def scholarship_submit_test(request, attempt_id):
-    """
-    Submit the scholarship test.
-    """
+    
     # Check session
     student_id = request.session.get('scholarship_student_id')
     if not student_id:
@@ -392,7 +359,7 @@ def scholarship_submit_test(request, attempt_id):
     if attempt.status in ['completed', 'expired']:
         return JsonResponse({'success': True, 'redirect': reverse('scholarship_test:scholarship_success', args=[attempt.id])})
     
-    # Parse answers from request
+  
     try:
         data = json.loads(request.body)
         answers = data.get('answers', {})
@@ -412,16 +379,14 @@ def scholarship_submit_test(request, attempt_id):
 
 
 def scholarship_success(request, attempt_id):
-    """
-    Scholarship Success/Result Page.
-    """
-    # Check session (optional - allow viewing results if authenticated)
+    
+    
     student_id = request.session.get('scholarship_student_id')
     
     try:
         attempt = ScholarshipTestAttempt.objects.select_related('student').get(id=attempt_id)
         
-        # Verify ownership if session exists
+       
         if student_id and attempt.student.id != student_id:
             return HttpResponseForbidden("Access denied")
         
@@ -438,10 +403,7 @@ def scholarship_success(request, attempt_id):
 
 
 def scholarship_logout(request):
-    """
-    Logout from scholarship test (clear session).
-    """
-    # Clear all scholarship-related session data
+    
     request.session.pop('scholarship_student_id', None)
     request.session.pop('scholarship_student_name', None)
     request.session.pop('scholarship_temp_name', None)
@@ -449,26 +411,21 @@ def scholarship_logout(request):
     request.session.pop('scholarship_grade', None)
     request.session.pop('scholarship_board', None)
     
-    # Check if AJAX request
+  
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({'success': True})
     
     return redirect('scholarship_test:scholarship_register')
 
 
-# ============================================================================
-# ADMIN VIEWS
-# ============================================================================
+# Admin View
 
 def _require_admin(request):
-    """
-    Check if user is admin.
-    Returns True if admin, False otherwise.
-    """
+    
     if not request.user.is_authenticated:
         return False
     
-    # Check if superuser or teacheradmin with admin role
+    
     if request.user.is_superuser:
         return True
     
@@ -480,21 +437,17 @@ def _require_admin(request):
 
 
 def scholarship_management(request):
-    """
-    Main scholarship test management page for admins.
-    Handles both GET (show page) and POST (add subject/question).
-    """
+   
     if not _require_admin(request):
         return HttpResponseForbidden("Access denied")
     
-    # Handle POST requests for adding subjects/questions
     if request.method == 'POST':
-        # Check which form was submitted
+       
         if 'grade' in request.POST and 'name' in request.POST and 'board' in request.POST and 'subject' not in request.POST:
             # Subject form
             form = ScholarshipSubjectForm(request.POST)
             if form.is_valid():
-                # Check for duplicate
+               
                 existing = ScholarshipSubject.objects.filter(
                     grade=form.cleaned_data['grade'],
                     board=form.cleaned_data['board'],
@@ -517,7 +470,7 @@ def scholarship_management(request):
                     for error in errors:
                         messages.error(request, f"{field}: {error}")
     
-    # Get active tab from query params or session
+   
     active_tab = request.GET.get('tab', request.session.get('scholarship_admin_tab', 'subjects'))
     request.session['scholarship_admin_tab'] = active_tab
     
@@ -547,10 +500,7 @@ def scholarship_management(request):
 
 @require_GET
 def scholarship_admin_subjects(request):
-    """
-    List all subjects for admin management.
-    Redirect to main management page.
-    """
+   
     # Redirect to main management page
     return redirect('scholarship_test:scholarship_management')
 
@@ -558,9 +508,7 @@ def scholarship_admin_subjects(request):
 @require_POST
 @login_required
 def scholarship_add_subject(request):
-    """
-    Add a new subject.
-    """
+    
     if not _require_admin(request):
         return HttpResponseForbidden("Access denied")
     
@@ -588,9 +536,7 @@ def scholarship_add_subject(request):
 @require_POST
 @login_required
 def scholarship_edit_subject(request, subject_id):
-    """
-    Edit an existing subject.
-    """
+   
     if not _require_admin(request):
         return HttpResponseForbidden("Access denied")
     
@@ -609,9 +555,7 @@ def scholarship_edit_subject(request, subject_id):
 @require_POST
 @login_required
 def scholarship_delete_subject(request, subject_id):
-    """
-    Delete a subject.
-    """
+   
     if not _require_admin(request):
         return HttpResponseForbidden("Access denied")
     
@@ -621,7 +565,7 @@ def scholarship_delete_subject(request, subject_id):
     question_count = ScholarshipQuestion.objects.filter(subject=subject).count()
     
     if question_count > 0:
-        # Soft delete - just deactivate
+       
         subject.is_active = False
         subject.save()
         messages.warning(request, f"Subject has {question_count} questions. It has been deactivated.")
@@ -634,9 +578,7 @@ def scholarship_delete_subject(request, subject_id):
 
 @require_GET
 def scholarship_admin_questions(request):
-    """
-    List all questions with filters.
-    """
+  
     if not _require_admin(request):
         return HttpResponseForbidden("Access denied")
     
@@ -644,7 +586,7 @@ def scholarship_admin_questions(request):
     
     questions = ScholarshipQuestion.objects.select_related('subject').all()
     
-    # Apply filters
+    
     if form.is_valid():
         grade = form.cleaned_data.get('grade')
         board = form.cleaned_data.get('board')
@@ -679,9 +621,7 @@ def scholarship_admin_questions(request):
 @require_POST
 @login_required
 def scholarship_add_question(request):
-    """
-    Add a new question.
-    """
+   
     if not _require_admin(request):
         return HttpResponseForbidden("Access denied")
     
@@ -701,9 +641,7 @@ def scholarship_add_question(request):
 @require_POST
 @login_required
 def scholarship_edit_question(request, question_id):
-    """
-    Edit an existing question.
-    """
+   
     if not _require_admin(request):
         return HttpResponseForbidden("Access denied")
     
@@ -724,9 +662,7 @@ def scholarship_edit_question(request, question_id):
 @require_POST
 @login_required
 def scholarship_delete_question(request, question_id):
-    """
-    Delete a question.
-    """
+   
     if not _require_admin(request):
         return HttpResponseForbidden("Access denied")
     
@@ -739,9 +675,7 @@ def scholarship_delete_question(request, question_id):
 
 @require_GET
 def scholarship_get_subjects(request):
-    """
-    API endpoint to get subjects based on grade and board.
-    """
+   
     grade = request.GET.get('grade', '')
     board = request.GET.get('board', '')
     

@@ -1,8 +1,4 @@
-"""
-Django Forms for Scholarship Test Module
 
-Forms for student registration, OTP verification, and admin management.
-"""
 
 import re
 from django import forms
@@ -16,9 +12,7 @@ from scholarship_test.models import (
 
 
 class ScholarshipRegistrationStepOneForm(forms.Form):
-    """
-    Form for registration step 1: Select Class/Grade and Board.
-    """
+   
     GRADE_CHOICES = [
         ('', 'Select Grade/Class'),
         ('8th', '8th'),
@@ -75,9 +69,7 @@ class ScholarshipRegistrationStepOneForm(forms.Form):
 
 
 class ScholarshipRegistrationStepTwoForm(forms.Form):
-    """
-    Form for registration step 2: Enter Name and Phone Number.
-    """
+   
     name = forms.CharField(
         max_length=100,
         required=True,
@@ -131,9 +123,7 @@ class ScholarshipRegistrationStepTwoForm(forms.Form):
 
 
 class OTPVerificationForm(forms.Form):
-    """
-    Form for OTP verification during registration.
-    """
+  
     phone_number = forms.CharField(
         max_length=15,
         required=True,
@@ -176,9 +166,7 @@ class OTPVerificationForm(forms.Form):
 
 
 class ScholarshipSubjectForm(forms.ModelForm):
-    """
-    Form for creating/editing scholarship subjects.
-    """
+   
     GRADE_CHOICES = [
         ('', 'Select Grade/Class'),
         ('8th', '8th'),
@@ -236,9 +224,7 @@ class ScholarshipSubjectForm(forms.ModelForm):
 
 
 class ScholarshipQuestionForm(forms.ModelForm):
-    """
-    Form for creating/editing scholarship test questions.
-    """
+   
     ANSWER_CHOICES = [
         ('', 'Select Correct Answer'),
         ('A', 'Option A'),
@@ -350,7 +336,7 @@ class ScholarshipQuestionForm(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         
-        # Validate options are not empty and are different
+      
         options = [
             cleaned_data.get('option_a'),
             cleaned_data.get('option_b'),
@@ -358,11 +344,11 @@ class ScholarshipQuestionForm(forms.ModelForm):
             cleaned_data.get('option_d')
         ]
         
-        # Check for empty options
+       
         if not all(options):
             raise forms.ValidationError("All options are required")
         
-        # Check for duplicate options
+       
         non_empty_options = [opt for opt in options if opt]
         if len(non_empty_options) != len(set(non_empty_options)):
             raise forms.ValidationError("Options must be unique")
@@ -371,9 +357,7 @@ class ScholarshipQuestionForm(forms.ModelForm):
 
 
 class ScholarshipTestFilterForm(forms.Form):
-    """
-    Form for filtering questions in admin management.
-    """
+   
     GRADE_CHOICES = [('', 'All Grades')] + [
         ('8th', '8th'), ('9th', '9th'), ('10th', '10th'),
         ('11th', '11th'), ('12th', '12th'),
