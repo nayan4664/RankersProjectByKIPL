@@ -39,6 +39,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     'sds',
+    'scholarship_test',
+    'bridgecourse',
 ]
 
 MIDDLEWARE = [

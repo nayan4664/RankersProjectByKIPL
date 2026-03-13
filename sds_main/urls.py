@@ -22,6 +22,8 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include("sds.urls")),
+    path('scholarship/', include("scholarship_test.urls")),
+    path('bridgecourse/', include("bridgecourse.urls")),
 ]
 
 # Serve media files in development mode
