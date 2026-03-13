@@ -93,7 +93,6 @@
         <h4 class="text-center mb-4">Verify Your Phone</h4>
         
         {% if not otp_sent %}
-        <!-- Step 2a: Enter Name and Phone -->
         <form id="registrationForm" method="post" action="{% url 'scholarship_test:scholarship_register_step2' %}">
           {% csrf_token %}
           
@@ -118,7 +117,7 @@
         </form>
         
         {% else %}
-        <!-- Step 2b: Enter OTP -->
+       
         <div class="text-center mb-4">
           <p class="text-muted">
             We've sent a 4-digit OTP to<br>
@@ -161,30 +160,28 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <script>
-      // Get CSRF token
       function getCSRF() {
         return document.querySelector('[name=csrfmiddlewaretoken]').value;
       }
       
-      // Handle OTP verification form
+     
       {% if otp_sent %}
-      // Store phone from context for verification
+     
       var phoneNumber = '{{ phone_number|escapejs }}';
       if (!phoneNumber) {
-        // Fallback to session if not in context
+        
         phoneNumber = '{{ request.session.scholarship_temp_phone|default:"" }}';
       }
       document.getElementById('verifyPhone').value = phoneNumber;
-      
-      // Auto-focus OTP input
+   
       document.getElementById('id_otp').focus();
       
-      // Only allow numbers in OTP input
+      
       document.getElementById('id_otp').addEventListener('input', function(e) {
         this.value = this.value.replace(/\D/g, '');
       });
       
-      // Handle verify button
+   
       async function verifyOTP() {
         const otp = document.getElementById('id_otp').value;
         const errorDiv = document.getElementById('otpError');
@@ -232,7 +229,7 @@
         }
       }
       
-      // Handle resend OTP
+     
       async function resendOTP() {
         const btn = document.getElementById('resendBtn');
         btn.disabled = true;
@@ -278,7 +275,7 @@
       }
       {% endif %}
       
-      // Handle registration form (step 2a)
+      
       document.getElementById('registrationForm')?.addEventListener('submit', function(e) {
         const phone = document.getElementById('id_phone').value;
         if (phone.length !== 10) {
@@ -291,12 +288,12 @@
         }
       });
       
-      // Only allow numbers in phone input
+      
       document.getElementById('id_phone')?.addEventListener('input', function(e) {
         this.value = this.value.replace(/\D/g, '');
       });
       
-      // Handle form submission via AJAX
+    
       document.getElementById('registrationForm')?.addEventListener('submit', async function(e) {
         e.preventDefault();
         
@@ -321,22 +318,17 @@
             body: formData
           });
           
-          // Check response status - if successful, reload to show OTP form
           if (response.ok) {
-            // Reload page with OTP form
             window.location.href = '{% url "scholarship_test:scholarship_register_step2" %}';
           } else {
-            // Show errors
             const html = await response.text();
             document.body.innerHTML = html;
           }
         } catch (err) {
-          // Fallback to regular form submission
           this.submit();
         }
       });
       
-      // Show messages
       {% if messages %}
         {% for message in messages %}
           Swal.fire({

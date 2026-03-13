@@ -143,7 +143,7 @@
     {% endif %}
   </div>
 
-  <!-- Questions Section (hidden by default) -->
+  <!-- Questions Section -->
   <div id="questionsSection" class="card-box p-4" style="display: none;">
     <div class="d-flex justify-content-between align-items-center mb-4">
       <h5 class="fw-bold">Questions</h5>
@@ -152,7 +152,6 @@
       </button>
     </div>
 
-    <!-- Filters -->
     <div class="row mb-4">
       <div class="col-md-3">
         <select class="form-select" id="filterGrade" onchange="filterQuestions()">
@@ -427,7 +426,6 @@
   </div>
 </div>
 
-<!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
@@ -447,7 +445,6 @@
 </div>
 
 <script>
-// Tab switching
 function showTab(tab) {
   document.getElementById('subjectsSection').style.display = tab === 'subjects' ? 'block' : 'none';
   document.getElementById('questionsSection').style.display = tab === 'questions' ? 'block' : 'none';
@@ -455,21 +452,16 @@ function showTab(tab) {
   document.getElementById('subjectsTab').classList.toggle('active', tab === 'subjects');
   document.getElementById('questionsTab').classList.toggle('active', tab === 'questions');
   
-  // Store active tab in session
   localStorage.setItem('scholarshipAdminTab', tab);
 }
 
-// Initialize tab on page load
 document.addEventListener('DOMContentLoaded', function() {
-  // Use tab from context or localStorage
   const tabFromContext = '{{ tab|default:"subjects" }}';
   const activeTab = tabFromContext || localStorage.getItem('scholarshipAdminTab') || 'subjects';
   showTab(activeTab);
   
-  // Load all subjects for the question form (no filter)
   loadAllSubjects();
   
-  // Set up filter change listeners
   const gradeSelect = document.querySelector('#filterGrade');
   if (gradeSelect) {
     gradeSelect.addEventListener('change', function() {
@@ -489,7 +481,6 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 });
 
-// Load all subjects (for add question modal)
 function loadAllSubjects() {
   fetch('/scholarship/api/subjects/')
     .then(response => response.json())
@@ -505,7 +496,6 @@ function loadAllSubjects() {
     .catch(err => console.error('Error loading subjects:', err));
 }
 
-// Load subjects based on grade and board (for filters)
 function loadFilterSubjects(grade, board) {
   fetch(`/scholarship/api/subjects/?grade=${grade || ''}&board=${board || ''}`)
     .then(response => response.json())
@@ -546,9 +536,7 @@ function deleteQuestion(id) {
   new bootstrap.Modal(document.getElementById('deleteModal')).show();
 }
 
-// Filter questions (placeholder - implement with AJAX if needed)
 function filterQuestions() {
-  // This would typically call an API with filters
   console.log('Filtering questions...');
 }
 </script>

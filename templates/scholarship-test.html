@@ -126,7 +126,6 @@
       </div>
     </footer>
 
-    <!-- Warning Modal -->
     <div class="modal-overlay" id="warningModal">
       <div class="modal-content">
         <div class="modal-icon warning">
@@ -156,8 +155,7 @@
       </div>
     </div>
 
-    <!-- Time's Up Modal -->
-    <div class="modal-overlay" id="timeUpModal">
+   <div class="modal-overlay" id="timeUpModal">
       <div class="modal-content">
         <div class="modal-icon success">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -185,7 +183,6 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     
     <script>
-      // Questions from backend - injected by Django
       const questions = {{ questions|safe }};
       const totalQuestions = {{ total_questions }};
       const timeLimit = {{ time_limit }};
@@ -197,14 +194,12 @@
       let timerInterval;
       let isSubmitted = false;
 
-      // Initialize
       document.addEventListener('DOMContentLoaded', function() {
         if (questions && questions.length > 0) {
           loadQuestion(0);
           buildQuestionNavigator();
           startTimer();
           
-          // Set up navigation button click handlers
           const prevBtn = document.querySelector('.btn-prev');
           const nextBtn = document.querySelector('.btn-next');
           
@@ -224,10 +219,8 @@
             });
           }
           
-          // Initial button state
           updateNavButtons();
         } else {
-          // Handle case when no questions are available
           document.querySelector('.question-body').innerHTML = '<div class="alert alert-warning">No questions available. Please contact admin.</div>';
         }
       });
@@ -261,13 +254,11 @@
           }
         });
         
-        // Update question number
         const questionLabel = document.querySelector('.question-label');
         if (questionLabel) {
           questionLabel.textContent = `Question ${String(index + 1).padStart(2, '0')} of ${totalQuestions}`;
         }
         
-        // Update navigator
         updateNavigator();
       }
 
@@ -313,7 +304,6 @@
           }
         }
         
-        // Update progress
         const answered = Object.keys(answers).length;
         const answeredCountEl = document.getElementById('answeredCount');
         if (answeredCountEl) {
@@ -324,7 +314,6 @@
           progressFill.style.width = (answered / totalQuestions * 100) + '%';
         }
         
-        // Update navigation buttons state
         updateNavButtons();
       }
       
@@ -379,12 +368,10 @@
         }
       }
 
-      // Submit button handler - set up inside DOMContentLoaded
       const submitBtn = document.querySelector('.submit-btn');
       if (submitBtn) {
         submitBtn.onclick = () => {
           const answered = Object.keys(answers).length;
-          // Show confirmation if time is remaining OR no questions attempted
           if (timeRemaining > 0 || answered === 0) {
             showWarningModal();
           } else {
@@ -408,13 +395,10 @@
           totalCountEl.textContent = totalQuestions;
         }
         
-        // Update modal content based on condition
         if (answered === 0) {
-          // User hasn't attempted any question
           modalTitle.textContent = 'No Questions Attempted!';
           modalMessage.innerHTML = 'You have not attempted any question. Are you sure you want to submit the test?';
         } else if (timeRemaining > 0) {
-          // Time is still remaining
           const minutes = Math.floor(timeRemaining / 60);
           const seconds = timeRemaining % 60;
           const timeLeft = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');

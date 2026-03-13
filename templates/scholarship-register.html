@@ -219,7 +219,7 @@
       </div>
       
       <div class="registration-body">
-        <!-- Step Indicator -->
+       
         <div class="step-indicator">
           <div class="step {% if step == 1 %}active{% elif step > 1 %}completed{% endif %}" id="stepIndicator1">
             <div class="step-number">1</div>
@@ -231,7 +231,6 @@
           </div>
         </div>
         
-        <!-- Step 1: Grade, Board, Name, Phone -->
         <div class="step-content {% if step == 1 %}active{% endif %}" id="step1">
           <h5 class="text-center mb-4 fw-semibold">Student Registration</h5>
           
@@ -280,7 +279,6 @@
           </form>
         </div>
         
-        <!-- Step 2: OTP Verification -->
         <div class="step-content {% if step == 2 %}active{% endif %}" id="step2">
           <h5 class="text-center mb-4 fw-semibold">Verify Your Phone</h5>
           
@@ -327,25 +325,20 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <script>
-      // Get CSRF token
       function getCSRF() {
         return document.querySelector('[name=csrfmiddlewaretoken]').value;
       }
       
-      // Phone number for OTP
       let phoneNumber = '{{ phone_number|default:"" }}';
       
-      // Only allow numbers in phone input
       document.getElementById('id_phone')?.addEventListener('input', function(e) {
         this.value = this.value.replace(/\D/g, '');
       });
       
-      // Only allow numbers in OTP input
       document.getElementById('id_otp')?.addEventListener('input', function(e) {
         this.value = this.value.replace(/\D/g, '');
       });
       
-      // Handle step 1 form submission
       document.getElementById('step1Form')?.addEventListener('submit', async function(e) {
         e.preventDefault();
         
@@ -354,7 +347,6 @@
         const name = document.getElementById('id_name').value;
         const phone = document.getElementById('id_phone').value;
         
-        // Validation
         if (!grade) {
           Swal.fire({ icon: 'error', title: 'Required', text: 'Please select your grade' });
           return;
@@ -388,21 +380,17 @@
           });
           
           if (response.ok) {
-            // Store phone number for step 2
             phoneNumber = phone;
             
-            // Update UI for step 2
             document.getElementById('maskedPhone').textContent = phone.slice(0, 6) + '****';
             document.getElementById('verifyPhone').value = phone;
             
-            // Switch to step 2
             document.getElementById('step1').classList.remove('active');
             document.getElementById('step2').classList.add('active');
             document.getElementById('stepIndicator1').classList.remove('active');
             document.getElementById('stepIndicator1').classList.add('completed');
             document.getElementById('stepIndicator2').classList.add('active');
             
-            // Focus on OTP input
             document.getElementById('id_otp').focus();
           } else {
             const html = await response.text();
@@ -413,7 +401,6 @@
         }
       });
       
-      // Handle OTP verification
       document.getElementById('verifyBtn')?.addEventListener('click', async function() {
         const otp = document.getElementById('id_otp').value;
         const errorDiv = document.getElementById('otpError');
@@ -461,7 +448,6 @@
         }
       });
       
-      // Handle resend OTP
       document.getElementById('resendBtn')?.addEventListener('click', async function() {
         const btn = this;
         btn.disabled = true;
@@ -506,7 +492,6 @@
         btn.textContent = 'Resend OTP';
       });
       
-      // Show messages
       {% if messages %}
         {% for message in messages %}
           Swal.fire({
