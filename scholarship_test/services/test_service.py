@@ -72,7 +72,7 @@ def calculate_scholarship_percentage(score: int, total: int = TOTAL_QUESTIONS) -
 def submit_test(attempt_id: int, answers: dict):
    
     from scholarship_test.models import ScholarshipTestAttempt, ScholarshipStudentAnswer, ScholarshipQuestion
-    from scholarship_test.services.sms_service import send_scholarship_result_sms
+    from scholarship_test.services.sms_service import send_scholarship_result_sms_dlt
     
     # Get the attempt
     try:
@@ -132,20 +132,46 @@ def submit_test(attempt_id: int, answers: dict):
     attempt.total_marks = total_questions
     attempt.save()
     
-    # Send result SMS
+    # Send result SMS using DLT template
+    sms_sent = False
+    sms_error = None
     try:
         student = attempt.student
-        sms_result = send_scholarship_result_sms(
-            phone_number=student.phone_number,
-            student_name=student.name,
-            score=score,
-            total_questions=total_questions,
-            scholarship_percentage=scholarship_percentage
-        )
-        logger.info(f"Result SMS sent: {sms_result}")
+        
+        # Log student details for debugging
+        logger.info(f"Student details - ID: {student.id}, Name: '{student.name}', Phone: '{student.phone_number}'")
+        
+        # Validate student data before sending SMS
+        if not student.phone_number:
+            logger.error(f"Cannot send SMS: Student {student.id} has no phone number")
+            sms_error = "No phone number on student record"
+        else:
+            # Use student name or fallback to a generated name
+            student_name = student.name
+            if not student_name or student_name.strip() == '':
+                student_name = f"Student-{student.phone_number[-4:]}"
+                logger.warning(f"Student {student.id} has empty name, using fallback: {student_name}")
+            
+            logger.info(f"Attempting to send SMS to {student.phone_number} for student {student_name}")
+            sms_result, sms_message = send_scholarship_result_sms_dlt(
+                phone_number=student.phone_number,
+                student_name=student_name,
+                score=score,
+                total_questions=total_questions,
+                scholarship_percentage=scholarship_percentage
+            )
+            logger.info(f"Result SMS sent: {sms_result}, {sms_message}")
+            sms_sent = sms_result
+            if not sms_sent:
+                sms_error = sms_message
     except Exception as e:
-        logger.error(f"Failed to send result SMS: {str(e)}")
-        # Continue even if SMS fails
+        logger.error(f"Failed to send result SMS: {str(e)}", exc_info=True)
+        sms_error = str(e)
+    
+    # Store SMS status in attempt for debugging
+    attempt.sms_sent = sms_sent
+    attempt.sms_error = sms_error
+    attempt.save(update_fields=['sms_sent', 'sms_error'])
     
     return True, "Test submitted successfully", attempt
 
@@ -221,18 +247,41 @@ def auto_submit_expired_test(attempt_id: int):
     attempt.save()
     
    
+    # Send result SMS
+    sms_sent = False
+    sms_error = None
     try:
         student = attempt.student
-        from scholarship_test.services.sms_service import send_scholarship_result_sms
-        send_scholarship_result_sms(
-            phone_number=student.phone_number,
-            student_name=student.name,
-            score=score,
-            total_questions=len(questions),
-            scholarship_percentage=scholarship_percentage
-        )
+        if student.phone_number:
+            # Use student name or fallback to a generated name
+            student_name = student.name
+            if not student_name or student_name.strip() == '':
+                student_name = f"Student-{student.phone_number[-4:]}"
+                logger.warning(f"Student {student.id} has empty name, using fallback: {student_name}")
+            
+            logger.info(f"Attempting to send SMS for expired test to {student.phone_number} for student {student_name}")
+            sms_result, sms_message = send_scholarship_result_sms_dlt(
+                phone_number=student.phone_number,
+                student_name=student_name,
+                score=score,
+                total_questions=len(questions),
+                scholarship_percentage=scholarship_percentage
+            )
+            logger.info(f"Result SMS sent for expired test: {sms_result}, {sms_message}")
+            sms_sent = sms_result
+            if not sms_sent:
+                sms_error = sms_message
+        else:
+            sms_error = "Missing phone number"
+            logger.error(f"Cannot send SMS for expired test: phone={student.phone_number}")
     except Exception as e:
-        logger.error(f"Failed to send result SMS: {str(e)}")
+        logger.error(f"Failed to send result SMS for expired test: {str(e)}", exc_info=True)
+        sms_error = str(e)
+    
+    # Store SMS status
+    attempt.sms_sent = sms_sent
+    attempt.sms_error = sms_error
+    attempt.save(update_fields=['sms_sent', 'sms_error', 'score', 'scholarship_percentage', 'test_completed_at', 'status', 'total_questions'])
     
     return True, "Test auto-submitted due to time expiry", attempt
 

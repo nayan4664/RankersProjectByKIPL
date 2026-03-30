@@ -14,7 +14,7 @@ urlpatterns = [
     path("auth/send-login-otp/", views.send_login_otp, name="send_login_otp"),
     path("auth/verify-login-otp/", views.verify_login_otp, name="verify_login_otp"),
 
-    # OTP password reset
+    # OTP password reset 
 
     path("auth/send-reset-otp/", views.send_reset_otp, name="send_reset_otp"),
     path("auth/verify-reset-otp/", views.verify_reset_otp, name="verify_reset_otp"),

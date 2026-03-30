@@ -67,7 +67,7 @@ def _msg91_send_otp(phone_10: str, template_id: str = None):
     try:
         r = requests.post(
             url,
-            params=query,
+            json=query,
             headers=headers,
             timeout=getattr(settings, "MSG91_TIMEOUT_SECONDS", 30),
         )
@@ -254,6 +254,8 @@ def verify_otp(phone_number: str, otp_code: str):
     otp_record.save()
     
     # Find or create student
+    # For new students, we'll update name/grade/board from session after OTP verification
+    # So we create with empty defaults here, and the view will update with session data
     student, created = ScholarshipStudent.objects.get_or_create(
         phone_number=phone,
         defaults={
@@ -264,9 +266,18 @@ def verify_otp(phone_number: str, otp_code: str):
         }
     )
     
-    if not created:
-        student.otp_verified = True
-        student.save()
+    # Log for debugging
+    if created:
+        logger.info(f"New student created with phone: {phone}")
+    else:
+        logger.info(f"Existing student found with phone: {phone}, name: {student.name}")
+    
+    # Always mark as OTP verified
+    student.otp_verified = True
+    
+    # Note: Name, grade, board should be updated in the view after OTP verification
+    # using session data (scholarship_temp_name, scholarship_grade, scholarship_board)
+    student.save()
     
     return True, "OTP verified successfully", student
 

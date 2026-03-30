@@ -14,7 +14,7 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 from scholarship_test.models import (
     ScholarshipStudent,
-    ScholarshipSubject,
+    ScholarshipSubject,            
     ScholarshipQuestion,
     ScholarshipTestAttempt,
     ScholarshipOTP
@@ -41,6 +41,9 @@ TOTAL_QUESTIONS = 20
 
 
 
+
+def scholarship_landing(request):
+    return render(request, "scholarship-landing.html")
 
 def scholarship_home(request):
     
@@ -101,7 +104,7 @@ def scholarship_register_step2(request):
         request.session['scholarship_grade'] = grade
         request.session['scholarship_board'] = board
         request.session['scholarship_temp_name'] = name
-        request.session['scholarship_temp_phone'] = phone
+        request.session['scholarship_temp_phone'] = phone  
         
         # Send OTP
         success, message = otp_service.send_otp(phone)
@@ -126,7 +129,7 @@ def scholarship_send_otp(request):
     if len(phone) > 10:
         phone = phone[-10:]
     
-    success, message = otp_service.send_otp(phone)
+    success, message = otp_service.send_otp(phone)   
     
     if success:
         return JsonResponse({'success': True, 'message': message})
@@ -140,6 +143,7 @@ def scholarship_verify_otp(request):
     
     phone = request.POST.get('phone_number', '')
     otp = request.POST.get('otp_code', '')
+    is_login = request.POST.get('login', 'false').lower() == 'true'
     
     # Normalize phone
     phone = phone.replace('+91', '').replace(' ', '').replace('-', '')
@@ -149,20 +153,62 @@ def scholarship_verify_otp(request):
     success, message, student = otp_service.verify_otp(phone, otp)
     
     if success and student:
-        # Update student details from session
-        name = request.session.get('scholarship_temp_name')
-        grade = request.session.get('scholarship_grade')
-        board = request.session.get('scholarship_board')
+        # Debug logging
+        logger.info(f"=== scholarship_verify_otp called ===")
+        logger.info(f"is_login: {is_login}, student.id: {student.id}, current name: '{student.name}'")
+        logger.info(f"Session data - temp_name: '{request.session.get('scholarship_temp_name')}', grade: '{request.session.get('scholarship_grade')}', board: '{request.session.get('scholarship_board')}'")
         
-        student.name = name
-        student.grade = grade
-        student.board = board
+        # For login (existing student), ensure we don't use stale session data
+        # Clear any old session data first
+        if is_login:
+            request.session.pop('scholarship_temp_name', None)
+            request.session.pop('scholarship_temp_phone', None)
+            
+            # For existing students, refresh name from database to ensure it's displayed
+            # If name is empty, try to get it from the existing student record
+            if not student.name:
+                logger.warning(f"Student {student.id} has empty name, attempting to preserve")
+        else:
+            # For registration (new student), update student details from session
+            # IMPORTANT: Get name from session - this is REQUIRED for new registrations
+            name = request.session.get('scholarship_temp_name') or ''
+            name = name.strip()
+            grade = request.session.get('scholarship_grade') or ''
+            grade = grade.strip()
+            board = request.session.get('scholarship_board') or ''
+            board = board.strip()
+            
+            logger.info(f"Registration - name from session: '{name}', grade: '{grade}', board: '{board}'")
+            
+            # For new registration, ALWAYS save the name from session if provided
+            # This ensures the user's entered name is saved
+            if name:
+                student.name = name
+                logger.info(f"Setting student.name to: '{name}'")
+            if grade:
+                student.grade = grade
+            if board:
+                student.board = board
+            
+            # For new students, use fallback ONLY if name was not provided at all
+            # (not if there's already a valid name from above)
+            if not student.name:
+                student.name = f"Student-{student.phone_number[-4:]}"
+                logger.info(f"Set fallback name for new student {student.id}: {student.name}")
+        
+        # Note: For existing students, we DON'T apply the fallback name
+        # We preserve whatever name is in the database (even if empty)
+        # This allows existing students to keep their original name
+        
         student.otp_verified = True
         student.save()
+        logger.info(f"Student {student.id} FINAL saved with name: '{student.name}'" )
         
-        # Store student in session
+        # Store student in session - use fresh data from database
         request.session['scholarship_student_id'] = student.id
         request.session['scholarship_student_name'] = student.name
+        request.session['scholarship_grade'] = student.grade
+        request.session['scholarship_board'] = student.board
         
         # Clear temporary session data
         request.session.pop('scholarship_temp_name', None)
@@ -202,8 +248,14 @@ def scholarship_dashboard(request):
     try:
         student = ScholarshipStudent.objects.get(id=student_id)
     except ScholarshipStudent.DoesNotExist:
+        # Student was deleted - clear session and redirect
         request.session.clear()
         return redirect('scholarship_test:scholarship_register')
+    
+    # Update session with fresh data from database to avoid stale cache
+    request.session['scholarship_student_name'] = student.name
+    request.session['scholarship_grade'] = student.grade
+    request.session['scholarship_board'] = student.board
     
     # Check if test already completed
     completed_attempt = ScholarshipTestAttempt.objects.filter(
@@ -239,11 +291,10 @@ def scholarship_start_test(request):
         request.session.clear()
         return redirect('scholarship_test:scholarship_register')
     
-    # Check eligibility
-    can_attempt, message = test_service.can_attempt_test(student)
-    if not can_attempt:
-        messages.error(request, message)
-        return redirect('scholarship_test:scholarship_dashboard')
+    # Update session with fresh data
+    request.session['scholarship_student_name'] = student.name
+    request.session['scholarship_grade'] = student.grade
+    request.session['scholarship_board'] = student.board
     
     # Check if test already completed
     completed_attempt = ScholarshipTestAttempt.objects.filter(
@@ -279,6 +330,11 @@ def scholarship_test(request, attempt_id):
     except ScholarshipStudent.DoesNotExist:
         request.session.clear()
         return redirect('scholarship_test:scholarship_register')
+    
+    # Update session with fresh data
+    request.session['scholarship_student_name'] = student.name
+    request.session['scholarship_grade'] = student.grade
+    request.session['scholarship_board'] = student.board
     
     try:
         attempt = ScholarshipTestAttempt.objects.get(id=attempt_id, student=student)
@@ -350,6 +406,11 @@ def scholarship_submit_test(request, attempt_id):
     except ScholarshipStudent.DoesNotExist:
         return JsonResponse({'success': False, 'error': 'Student not found'}, status=404)
     
+    # Update session with fresh data
+    request.session['scholarship_student_name'] = student.name
+    request.session['scholarship_grade'] = student.grade
+    request.session['scholarship_board'] = student.board
+    
     try:
         attempt = ScholarshipTestAttempt.objects.get(id=attempt_id, student=student)
     except ScholarshipTestAttempt.DoesNotExist:
@@ -380,42 +441,104 @@ def scholarship_submit_test(request, attempt_id):
 
 def scholarship_success(request, attempt_id):
     
-    
+    # Get student_id from session
     student_id = request.session.get('scholarship_student_id')
     
+    # Always get student from attempt to ensure we have the right data
     try:
         attempt = ScholarshipTestAttempt.objects.select_related('student').get(id=attempt_id)
         
-       
+        # Get the student directly from the attempt's relationship
+        student = attempt.student
+        
+        # Verify ownership - if session has student_id, check it matches
+        # If not matching, update session with correct student info from database
         if student_id and attempt.student.id != student_id:
-            return HttpResponseForbidden("Access denied")
+            # Student was deleted and recreated - update session
+            request.session['scholarship_student_id'] = student.id
+            request.session['scholarship_student_name'] = student.name
+            request.session['scholarship_grade'] = student.grade
+            request.session['scholarship_board'] = student.board
+        
+        # Refresh both from database to ensure we have latest data
+        student.refresh_from_db()
+        attempt.refresh_from_db()
+        
+        # Note: We no longer apply fallback name here to preserve existing student names
+        # If the name is empty in the database, it will be displayed as empty
+        # This fixes the issue where "Student-9785" was showing instead of actual name
+        
+        # Update session with fresh data from database
+        request.session['scholarship_student_id'] = student.id
+        request.session['scholarship_student_name'] = student.name
+        request.session['scholarship_grade'] = student.grade
+        request.session['scholarship_board'] = student.board
+        
+        # Log student details for debugging
+        logger.info(f"Scholarship success - Student: {student.name}, Phone: {student.phone_number}, Score: {attempt.score}")
         
     except ScholarshipTestAttempt.DoesNotExist:
         messages.error(request, "Result not found")
         return redirect('scholarship_test:scholarship_register')
+    except ScholarshipStudent.DoesNotExist:
+        messages.error(request, "Student not found")
+        return redirect('scholarship_test:scholarship_register')
     
-    student = attempt.student
+    # If SMS was not sent, try to send it now
+    if not attempt.sms_sent and attempt.status in ['completed', 'expired']:
+        from scholarship_test.services.sms_service import send_scholarship_result_sms_dlt
+        try:
+            if student.phone_number:
+                # Use student name or fallback to a generated name
+                student_name = student.name
+                if not student_name or student_name.strip() == '':
+                    student_name = f"Student-{student.phone_number[-4:]}"
+                    logger.warning(f"Student {student.id} has empty name on SMS retry, using fallback: {student_name}")
+                
+                logger.info(f"Retrying SMS send for attempt {attempt.id} to {student.phone_number}")
+                sms_result, sms_message = send_scholarship_result_sms_dlt(
+                    phone_number=student.phone_number,
+                    student_name=student_name,
+                    score=attempt.score,
+                    total_questions=attempt.total_questions,
+                    scholarship_percentage=attempt.scholarship_percentage
+                )
+                attempt.sms_sent = sms_result
+                attempt.sms_error = sms_message if not sms_result else None
+                attempt.save(update_fields=['sms_sent', 'sms_error'])
+                logger.info(f"SMS retry result: {sms_result}, {sms_message}")
+        except Exception as e:
+            logger.error(f"SMS retry failed: {str(e)}", exc_info=True)
+            attempt.sms_error = str(e)
+            attempt.save(update_fields=['sms_error'])
     
     return render(request, 'scholarship-success.html', {
         'attempt': attempt,
-        'student': student
+        'student': student,
+        'sms_sent': attempt.sms_sent,
+        'sms_error': attempt.sms_error
     })
 
 
 def scholarship_logout(request):
     
-    request.session.pop('scholarship_student_id', None)
-    request.session.pop('scholarship_student_name', None)
-    request.session.pop('scholarship_temp_name', None)
-    request.session.pop('scholarship_temp_phone', None)
-    request.session.pop('scholarship_grade', None)
-    request.session.pop('scholarship_board', None)
+    # Clear all scholarship-related session data
+    scholarship_keys = [
+        'scholarship_student_id',
+        'scholarship_student_name',
+        'scholarship_temp_name',
+        'scholarship_temp_phone',
+        'scholarship_grade',
+        'scholarship_board'
+    ]
     
-  
+    for key in scholarship_keys:
+        request.session.pop(key, None)
+    
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return JsonResponse({'success': True})
     
-    return redirect('scholarship_test:scholarship_register')
+    return redirect('login.html')
 
 
 # Admin View
@@ -474,27 +597,77 @@ def scholarship_management(request):
     active_tab = request.GET.get('tab', request.session.get('scholarship_admin_tab', 'subjects'))
     request.session['scholarship_admin_tab'] = active_tab
     
-    # Get subjects for the table
-    subjects = ScholarshipSubject.objects.all().order_by('grade', 'board', 'name')
+    # Get filter parameters for subjects
+    subject_grade = request.GET.get('subject_grade', '')
+    subject_board = request.GET.get('subject_board', '')
+    subject_status = request.GET.get('subject_status', '')
     
-    # Get questions for the table
-    questions = ScholarshipQuestion.objects.select_related('subject').all().order_by('-created_at')
+    # Get subjects for the table with filtering
+    subjects = ScholarshipSubject.objects.all()
+    
+    if subject_grade:
+        subjects = subjects.filter(grade=subject_grade)
+    if subject_board:
+        subjects = subjects.filter(board=subject_board)
+    if subject_status:
+        is_active = subject_status == 'active'
+        subjects = subjects.filter(is_active=is_active)
+    
+    subjects = subjects.order_by('grade', 'board', 'name')
     
     # Pagination for subjects
-    paginator = Paginator(subjects, 20)
-    page = request.GET.get('page', 1)
+    subjects_paginator = Paginator(subjects, 10)
+    subjects_page = request.GET.get('subjects_page', 1)
     
     try:
-        subjects_page = paginator.page(page)
+        subjects_page_obj = subjects_paginator.page(subjects_page)
     except PageNotAnInteger:
-        subjects_page = paginator.page(1)
+        subjects_page_obj = subjects_paginator.page(1)
     except EmptyPage:
-        subjects_page = paginator.page(paginator.num_pages)
+        subjects_page_obj = subjects_paginator.page(subjects_paginator.num_pages)
+    
+    # Get filter parameters for questions
+    question_grade = request.GET.get('question_grade', '')
+    question_board = request.GET.get('question_board', '')
+    question_subject = request.GET.get('question_subject', '')
+    
+    # Get questions for the table with filtering
+    questions = ScholarshipQuestion.objects.select_related('subject').all()
+    
+    if question_grade:
+        questions = questions.filter(grade=question_grade)
+    if question_board:
+        questions = questions.filter(board=question_board)
+    if question_subject:
+        questions = questions.filter(subject_id=question_subject)
+    
+    questions = questions.order_by('-created_at')
+    
+    # Pagination for questions
+    questions_paginator = Paginator(questions, 10)
+    questions_page = request.GET.get('questions_page', 1)
+    
+    try:
+        questions_page_obj = questions_paginator.page(questions_page)
+    except PageNotAnInteger:
+        questions_page_obj = questions_paginator.page(1)
+    except EmptyPage:
+        questions_page_obj = questions_paginator.page(questions_paginator.num_pages)
+    
+    # Get all subjects for the filter dropdown
+    all_subjects = ScholarshipSubject.objects.filter(is_active=True).order_by('grade', 'board', 'name')
     
     return render(request, 'scholarshiptest-management.html', {
-        'subjects': subjects_page,
-        'questions': questions,
-        'tab': active_tab
+        'subjects': subjects_page_obj,
+        'questions': questions_page_obj,
+        'tab': active_tab,
+        'subject_grade': subject_grade,
+        'subject_board': subject_board,
+        'subject_status': subject_status,
+        'question_grade': question_grade,
+        'question_board': question_board,
+        'question_subject': question_subject,
+        'all_subjects': all_subjects
     })
 
 
@@ -549,7 +722,9 @@ def scholarship_edit_subject(request, subject_id):
     else:
         messages.error(request, "Invalid form data")
     
-    return redirect('scholarship_test:scholarship_admin_subjects')
+    # Get the tab from the form or default to subjects
+    tab = request.POST.get('tab', 'subjects')
+    return redirect(f"{reverse('scholarship_test:scholarship_management')}?tab={tab}")
 
 
 @require_POST
@@ -561,19 +736,12 @@ def scholarship_delete_subject(request, subject_id):
     
     subject = get_object_or_404(ScholarshipSubject, id=subject_id)
     
-    # Check for dependent questions
-    question_count = ScholarshipQuestion.objects.filter(subject=subject).count()
+    subject.delete()
+    messages.success(request, "Subject deleted successfully")
     
-    if question_count > 0:
-       
-        subject.is_active = False
-        subject.save()
-        messages.warning(request, f"Subject has {question_count} questions. It has been deactivated.")
-    else:
-        subject.delete()
-        messages.success(request, "Subject deleted successfully")
-    
-    return redirect('scholarship_test:scholarship_admin_subjects')
+    # Get the tab from the form or default to subjects
+    tab = request.POST.get('tab', 'subjects')
+    return redirect(f"{reverse('scholarship_test:scholarship_management')}?tab={tab}")
 
 
 @require_GET
@@ -656,7 +824,9 @@ def scholarship_edit_question(request, question_id):
             for error in errors:
                 messages.error(request, f"{field}: {error}")
     
-    return redirect('scholarship_test:scholarship_admin_questions')
+    # Get the tab from the form or default to questions
+    tab = request.POST.get('tab', 'questions')
+    return redirect(f"{reverse('scholarship_test:scholarship_management')}?tab={tab}")
 
 
 @require_POST
@@ -670,7 +840,9 @@ def scholarship_delete_question(request, question_id):
     question.delete()
     messages.success(request, "Question deleted successfully")
     
-    return redirect('scholarship_test:scholarship_admin_questions')
+    # Get the tab from the form or default to questions
+    tab = request.POST.get('tab', 'questions')
+    return redirect(f"{reverse('scholarship_test:scholarship_management')}?tab={tab}")
 
 
 @require_GET
@@ -693,3 +865,99 @@ def scholarship_get_subjects(request):
     data = [{'id': s.id, 'name': s.name} for s in subjects]
     
     return JsonResponse({'subjects': data})
+
+
+@require_GET
+def scholarship_get_questions(request):
+    grade = request.GET.get('grade', '')
+    board = request.GET.get('board', '')
+    subject_id = request.GET.get('subject', '')
+    page = request.GET.get('page', 1)
+    per_page = int(request.GET.get('per_page', 10))
+    
+    questions = ScholarshipQuestion.objects.select_related('subject').all()
+    
+    if grade:
+        questions = questions.filter(grade=grade)
+    if board:
+        questions = questions.filter(board=board)
+    if subject_id:
+        questions = questions.filter(subject_id=subject_id)
+    
+    questions = questions.order_by('-created_at')
+    
+    # Pagination
+    paginator = Paginator(questions, per_page)
+    
+    try:
+        questions_page = paginator.page(page)
+    except PageNotAnInteger:
+        questions_page = paginator.page(1)
+    except EmptyPage:
+        questions_page = paginator.page(paginator.num_pages)
+    
+    questions_data = []
+    for q in questions_page:
+        questions_data.append({
+            'id': q.id,
+            'grade': q.grade,
+            'board': q.board,
+            'subject_name': q.subject.name if q.subject else 'N/A',
+            'subject_id': q.subject.id if q.subject else None,
+            'question_text': q.question_text,
+            'option_a': q.option_a,
+            'option_b': q.option_b,
+            'option_c': q.option_c,
+            'option_d': q.option_d,
+            'correct_answer': q.correct_answer,
+            'is_active': q.is_active
+        })
+    
+    return JsonResponse({
+        'questions': questions_data,
+        'total_pages': paginator.num_pages,
+        'current_page': questions_page.number,
+        'has_next': questions_page.has_next(),
+        'has_previous': questions_page.has_previous()
+    })
+
+
+@require_GET
+def test_sms(request):
+    """
+    Test endpoint to verify SMS functionality.
+    Usage: /scholarship/test-sms/?phone=9999999999&name=Test
+    """
+    phone = request.GET.get('phone', '')
+    name = request.GET.get('name', 'Test Student')
+    
+    from scholarship_test.services.sms_service import send_scholarship_result_sms_dlt
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"=" * 60)
+    logger.info(f"TEST SMS ENDPOINT CALLED")
+    logger.info(f"Phone: {phone}, Name: {name}")
+    logger.info(f"=" * 60)
+    
+    try:
+        result, message = send_scholarship_result_sms_dlt(
+            phone_number=phone,
+            student_name=name,
+            score=15,
+            total_questions=20,
+            scholarship_percentage=35
+        )
+        logger.info(f"TEST SMS RESULT: {result}, {message}")
+        return JsonResponse({
+            'success': result,
+            'message': message,
+            'phone': phone,
+            'name': name
+        })
+    except Exception as e:
+        logger.error(f"TEST SMS EXCEPTION: {str(e)}", exc_info=True)
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)

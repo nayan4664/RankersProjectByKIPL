@@ -8,6 +8,8 @@ app_name = 'scholarship_test'
 urlpatterns = [
     # Student URLs
     path('', views.scholarship_home, name='scholarship_home'),
+
+    path('scholarship-landing-page/', views.scholarship_landing, name="scholarship_landing"),
     
     # Registration
     path('register/', views.scholarship_register, name='scholarship_register'),
@@ -48,4 +50,8 @@ urlpatterns = [
     
     # API for dynamic data
     path('api/subjects/', views.scholarship_get_subjects, name='scholarship_get_subjects'),
+    path('api/questions/', views.scholarship_get_questions, name='scholarship_get_questions'),
+    
+    # Debug/test endpoints
+    path('debug/test-sms/', views.test_sms, name='test_sms'),
 ]

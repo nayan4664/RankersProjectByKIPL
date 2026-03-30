@@ -3,7 +3,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="shortcut icon" type="image/png" href="{% static 'img/logo.webp' %}" />
+    <link
+      rel="shortcut icon"
+      type="image/png"
+      href="{% static 'img/logo.webp' %}"
+    />
     <title>Student Diagnostic System</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
@@ -16,13 +20,88 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="{% static 'css/login.css' %}" />
+    <style>
+      .step-indicator {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 30px;
+        gap: 10px;
+      }
+
+      .step-indicator .step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+      }
+
+      .step-indicator .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #e5e7eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: #6b7280;
+        transition: 0.3s;
+      }
+
+      .step-indicator .step.active .step-number {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+      }
+
+      .step-indicator .step.completed .step-number {
+        background: #22c55e;
+        color: white;
+      }
+
+      .step-indicator .step-label {
+        font-size: 12px;
+        color: #6b7280;
+        margin-top: 6px;
+      }
+
+      .step-indicator .step.active .step-label {
+        color: #667eea;
+        font-weight: 600;
+      }
+
+      .step-indicator .step.completed .step-label {
+        color: #22c55e;
+      }
+
+      .step-indicator .step-connector {
+        width: 40px;
+        height: 2px;
+        background: #e5e7eb;
+        margin-bottom: 20px;
+      }
+
+      .step-indicator .step.completed + .step-connector,
+      .step-indicator .step.completed ~ .step-connector {
+        background: #22c55e;
+      }
+    </style>
   </head>
   <body>
     <div class="container py-5">
       <!-- HEADER -->
       <div class="header mb-5">
         <div class="logo mb-0">
-          <img src="{% static 'img/logo.webp' %}" alt="SDS Logo" style="width: 100%; height: 100%; object-fit: contain; border-radius: 8px;" />
+          <img
+            src="{% static 'img/logo.webp' %}"
+            alt="SDS Logo"
+            style="
+              width: 100%;
+              height: 100%;
+              object-fit: contain;
+              border-radius: 8px;
+            "
+          />
         </div>
         <h4 class="fw-bold">Student Diagnostic System</h4>
         <p class="text-muted">Smart Learning Analytics Platform</p>
@@ -249,23 +328,216 @@
         </form>
       </div>
 
+      <!-- Scholarship Login Modal -->
+      <!-- <div class="modal fade" id="scholarshipLoginModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content">
+          <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 20px;">
+            <h6 class="modal-title"><i class="bi bi-award me-2"></i>RTSE 2026 - Login</h6>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" style="padding: 20px;">
+            <div id="scholarshipLoginStep1">
+              <div class="text-center mb-3">
+                <div class="role-icon mx-auto mb-2" style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); display: flex; align-items: center; justify-content: center;">
+                  <i class="bi bi-shield-lock" style="font-size: 18px; color: white;"></i>
+                </div>
+                <h6 class="fw-bold mb-1">Sign In with OTP</h6>
+                <p class="text-muted small mb-0">Enter your mobile number</p>
+              </div>
+              
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Mobile Number</label>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text">+91</span>
+                  <input type="tel" class="form-control" id="scholarshipLoginPhone" 
+                         placeholder="10-digit number" maxlength="10" required>
+                </div>
+              </div>
+              
+              <button type="button" class="btn btn-primary btn-sm w-100 mb-2" id="scholarshipSendOtpBtn">
+                Send OTP <i class="bi bi-send ms-1"></i>
+              </button>
+              
+              <div class="text-center">
+                <span class="text-muted small">New user? </span>
+                <a href="#" class="text-primary fw-semibold small" onclick="showScholarshipRegisterModal(); return false;">Register here</a>
+              </div>
+            </div>
+            
+            <div id="scholarshipLoginStep2" style="display: none;">
+              <div class="text-center mb-3">
+                <div class="role-icon mx-auto mb-2" style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); display: flex; align-items: center; justify-content: center;">
+                  <i class="bi bi-check-circle" style="font-size: 18px; color: white;"></i>
+                </div>
+                <h6 class="fw-bold mb-1">Verify OTP</h6>
+                <p class="text-muted small mb-0">Enter 4-digit OTP sent to <span id="scholarshipLoginMaskedPhone"></span></p>
+              </div>
+              
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Enter OTP</label>
+                <input type="text" class="form-control otp-input" id="scholarshipLoginOtp" 
+                       maxlength="4" placeholder="0000" style="letter-spacing: 8px; font-size: 18px; text-align: center; padding: 8px;" required>
+              </div>
+              
+              <div id="scholarshipLoginError" class="alert alert-danger small py-2" style="display: none;"></div>
+              
+              <div class="d-flex gap-2 mb-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1" id="scholarshipLoginResendBtn">
+                  Resend OTP
+                </button>
+                <button type="button" class="btn btn-primary btn-sm flex-grow-1" id="scholarshipLoginVerifyBtn">
+                  Verify & Login
+                </button>
+              </div>
+              
+              <div class="text-center">
+                <a href="#" class="text-muted small" onclick="showScholarshipLoginStep1(); return false;">
+                  <i class="bi bi-arrow-left me-1"></i> Change number
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div> -->
+
+      <!-- Scholarship Registration Modal -->
+      <!-- <div class="modal fade" id="scholarshipRegisterModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+        <div class="modal-content">
+          <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 20px;">
+            <h6 class="modal-title"><i class="bi bi-award me-2"></i>RTSE 2026 - Registration</h6>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" style="padding: 20px;"> -->
+      <!-- Step Indicator -->
+      <!-- <div class="step-indicator mb-3">
+              <div class="step" id="scholarshipRegStep1" style="display: flex; flex-direction: column; align-items: center;">
+                <div class="step-number" style="width: 30px; height: 30px; border-radius: 50%; background: #667eea; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white;">1</div>
+                <span class="step-label small">Details</span>
+              </div>
+              <div style="width: 30px; height: 2px; background: #e5e7eb; margin-bottom: 18px;"></div>
+              <div class="step" id="scholarshipRegStep2" style="display: flex; flex-direction: column; align-items: center;">
+                <div class="step-number" style="width: 30px; height: 30px; border-radius: 50%; background: #e5e7eb; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #6b7280;">2</div>
+                <span class="step-label small" style="color: #6b7280;">Verify</span>
+              </div>
+            </div> -->
+
+      <!-- Step 1: Registration Details -->
+      <!-- <div class="step-content" id="scholarshipRegContent1">
+              <h6 class="text-center mb-3 fw-semibold">Student Registration</h6>
+              
+              <div class="mb-2">
+                <label class="form-label small mb-1">Grade / Class</label>
+                <select name="grade" id="scholarshipGrade" class="form-select form-select-sm" required>
+                  <option value="">Select grade</option>
+                  <option value="8th">8th</option>
+                  <option value="9th">9th</option>
+                  <option value="10th">10th</option>
+                  <option value="11th">11th</option>
+                  <option value="12th">12th</option>
+                </select>
+              </div>
+              
+              <div class="mb-2">
+                <label class="form-label small mb-1">Board</label>
+                <select name="board" id="scholarshipBoard" class="form-select form-select-sm" required>
+                  <option value="">Select board</option>
+                  <option value="CBSE">CBSE</option>
+                  <option value="State">State Board</option>
+                </select>
+              </div>
+              
+              <div class="mb-2">
+                <label class="form-label small mb-1">Your Name</label>
+                <input type="text" name="name" id="scholarshipName" class="form-control form-select-sm" 
+                       placeholder="Enter your name" required>
+              </div>
+              
+              <div class="mb-3">
+                <label class="form-label small mb-1">Mobile Number</label>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text">+91</span>
+                  <input type="tel" name="phone_number" id="scholarshipRegPhone" class="form-control" 
+                         placeholder="10-digit number" maxlength="10" required>
+                </div>
+              </div>
+              
+              <button type="button" class="btn btn-primary btn-sm w-100" id="scholarshipRegSubmitBtn">
+                Send OTP <i class="bi bi-send ms-1"></i>
+              </button>
+              
+              <div class="text-center mt-2">
+                <span class="text-muted small">Already registered? </span>
+                <a href="#" class="text-primary fw-semibold small" onclick="showScholarshipLoginModal(); return false;">Login here</a>
+              </div>
+            </div> -->
+
+      <!-- Step 2: OTP Verification -->
+      <!-- <div class="step-content" id="scholarshipRegContent2" style="display: none;">
+              <h6 class="text-center mb-3 fw-semibold">Verify Your Phone</h6>
+              
+              <div class="text-center mb-3">
+                <p class="text-muted small mb-1">We've sent a 4-digit OTP to</p>
+                <div class="d-inline-flex align-items-center bg-light rounded px-2 py-1">
+                  <i class="bi bi-phone me-1 text-primary"></i>
+                  <strong class="small">+91 <span id="scholarshipRegMaskedPhone"></span></strong>
+                </div>
+              </div>
+              
+              <div class="mb-2">
+                <label class="form-label small mb-1">Enter OTP</label>
+                <input type="text" name="otp_code" id="scholarshipRegOtp" class="form-control otp-input" 
+                       maxlength="4" placeholder="0000" style="letter-spacing: 8px; font-size: 18px; text-align: center; padding: 8px;" required>
+              </div>
+              
+              <div id="scholarshipRegError" class="alert alert-danger small py-2" style="display: none;"></div>
+              
+              <div class="d-flex gap-2 mb-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1" id="scholarshipRegResendBtn">
+                  Resend OTP
+                </button>
+                <button type="button" class="btn btn-primary btn-sm flex-grow-1" id="scholarshipRegVerifyBtn">
+                  Verify & Continue
+                </button>
+              </div>
+              
+              <div class="text-center">
+                <a href="#" class="text-muted small" onclick="showScholarshipRegStep1(); return false;">
+                  <i class="bi bi-arrow-left me-1"></i> Change details
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div> -->
+
       <!-- FEATURES -->
       <div class="row justify-content-center mt-5 features-row">
         <div class="col-lg-11 col-xl-10">
           <!-- RTSE 2026 and Bridge Course Row (Side by Side) -->
           <div class="row g-4 justify-content-center mb-4">
             <div class="col-lg-5">
-              <div class="card p-3 h-100" style="cursor: pointer;" onclick="window.location.href='{% url 'scholarship_test:scholarship_register' %}'">
-                <div class="d-flex align-items-center">
-                  <div class="role-icon student me-3">
-                    <i class="bi bi-award"></i>
-                  </div>
-                  <div>
-                    <strong>RTSE - 2026</strong>
-                    <div class="text-muted small">Attempt Test for Scholarship</div>
+              <a
+                href="{% url 'scholarship_test:scholarship_landing' %}"
+                class="text-decoration-none"
+              >
+                <div class="card p-3 h-100" style="cursor: pointer">
+                  <div class="d-flex align-items-center">
+                    <div class="role-icon student me-3">
+                      <i class="bi bi-award"></i>
+                    </div>
+                    <div>
+                      <strong>RTSE - 2026</strong>
+                      <div class="text-muted small">
+                        Attempt Test for Scholarship
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </a>
             </div>
 
             <div class="col-lg-5">
@@ -471,22 +743,505 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="{% static 'js/login.js' %}"></script>
-    
-    <script>
+
+    <!-- <script>
+      // Scholarship Modal Functions
+      let scholarshipLoginPhone = "";
+      let scholarshipRegPhone = "";
+
+      function getCSRF() {
+        return document.querySelector("[name=csrfmiddlewaretoken]").value;
+      }
+
+      function showScholarshipLoginModal() {
+        var loginModal = new bootstrap.Modal.getInstance(
+          document.getElementById("scholarshipLoginModal"),
+        );
+        var registerModal = bootstrap.Modal.getInstance(
+          document.getElementById("scholarshipRegisterModal"),
+        );
+        if (registerModal) registerModal.hide();
+
+        setTimeout(() => {
+          var modal = new bootstrap.Modal(
+            document.getElementById("scholarshipLoginModal"),
+          );
+          modal.show();
+        }, 300);
+      }
+
+      function showScholarshipRegisterModal() {
+        var loginModal = bootstrap.Modal.getInstance(
+          document.getElementById("scholarshipLoginModal"),
+        );
+        if (loginModal) loginModal.hide();
+
+        setTimeout(() => {
+          var modal = new bootstrap.Modal(
+            document.getElementById("scholarshipRegisterModal"),
+          );
+          modal.show();
+        }, 300);
+      }
+
+      function showScholarshipLoginStep1() {
+        document.getElementById("scholarshipLoginStep1").style.display =
+          "block";
+        document.getElementById("scholarshipLoginStep2").style.display = "none";
+        document.getElementById("scholarshipLoginPhone").value = "";
+        document.getElementById("scholarshipLoginOtp").value = "";
+        document.getElementById("scholarshipLoginError").style.display = "none";
+      }
+
+      function showScholarshipRegStep1() {
+        document.getElementById("scholarshipRegContent1").style.display =
+          "block";
+        document.getElementById("scholarshipRegContent2").style.display =
+          "none";
+        document.getElementById("scholarshipRegStep1").classList.add("active");
+        document
+          .getElementById("scholarshipRegStep1")
+          .classList.remove("completed");
+        document
+          .getElementById("scholarshipRegStep2")
+          .classList.remove("active");
+      }
+
+      // Scholarship Login - Send OTP
+      document
+        .getElementById("scholarshipSendOtpBtn")
+        ?.addEventListener("click", async function () {
+          const phone = document.getElementById("scholarshipLoginPhone").value;
+
+          if (phone.length !== 10) {
+            Swal.fire({
+              icon: "error",
+              title: "Invalid Phone",
+              text: "Please enter a valid 10-digit mobile number",
+            });
+            return;
+          }
+
+          // Disable button and show loading
+          const btn = this;
+          btn.disabled = true;
+          btn.innerHTML =
+            'Sending... <span class="spinner-border spinner-border-sm ms-1"></span>';
+
+          scholarshipLoginPhone = phone;
+
+          const formData = new FormData();
+          formData.append("phone_number", phone);
+
+          try {
+            const response = await fetch(
+              '{% url "scholarship_test:scholarship_send_otp" %}',
+              {
+                method: "POST",
+                headers: { "X-CSRFToken": getCSRF() },
+                body: formData,
+              },
+            );
+
+            const data = await response.json();
+
+            if (data.success) {
+              document.getElementById(
+                "scholarshipLoginMaskedPhone",
+              ).textContent = phone.slice(0, 6) + "****";
+              document.getElementById("scholarshipLoginStep1").style.display =
+                "none";
+              document.getElementById("scholarshipLoginStep2").style.display =
+                "block";
+              document.getElementById("scholarshipLoginOtp").focus();
+            } else {
+              Swal.fire({
+                icon: "error",
+                title: "Error",
+                text: data.error || "Failed to send OTP",
+              });
+              btn.disabled = false;
+              btn.innerHTML = 'Send OTP <i class="bi bi-send ms-1"></i>';
+            }
+          } catch (err) {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: "An error occurred. Please try again.",
+            });
+            btn.disabled = false;
+            btn.innerHTML = 'Send OTP <i class="bi bi-send ms-1"></i>';
+          }
+        });
+
+      // Scholarship Login - Verify OTP
+      document
+        .getElementById("scholarshipLoginVerifyBtn")
+        ?.addEventListener("click", async function () {
+          const otp = document.getElementById("scholarshipLoginOtp").value;
+          const errorDiv = document.getElementById("scholarshipLoginError");
+
+          if (otp.length !== 4) {
+            errorDiv.textContent = "Please enter a valid 4-digit OTP";
+            errorDiv.style.display = "block";
+            return;
+          }
+
+          // Disable button and show loading
+          const btn = this;
+          btn.disabled = true;
+          btn.textContent = "Verifying...";
+
+          errorDiv.style.display = "none";
+
+          const formData = new FormData();
+          formData.append("phone_number", scholarshipLoginPhone);
+          formData.append("otp_code", otp);
+          formData.append("login", "true");
+
+          try {
+            const response = await fetch(
+              '{% url "scholarship_test:scholarship_verify_otp" %}',
+              {
+                method: "POST",
+                headers: { "X-CSRFToken": getCSRF() },
+                body: formData,
+              },
+            );
+
+            const data = await response.json();
+
+            if (data.success) {
+              const modal = bootstrap.Modal.getInstance(
+                document.getElementById("scholarshipLoginModal"),
+              );
+              if (modal) modal.hide();
+
+              Swal.fire({
+                icon: "success",
+                title: "Logged In!",
+                text: "Redirecting to dashboard...",
+                timer: 1500,
+                showConfirmButton: false,
+              }).then(() => {
+                window.location.href =
+                  '{% url "scholarship_test:scholarship_dashboard" %}';
+              });
+            } else {
+              errorDiv.textContent = data.error || "Invalid OTP";
+              errorDiv.style.display = "block";
+              btn.disabled = false;
+              btn.textContent = "Verify & Login";
+            }
+          } catch (err) {
+            errorDiv.textContent = "An error occurred. Please try again.";
+            errorDiv.style.display = "block";
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
+          }
+        });
+
+      // Scholarship Login - Resend OTP
+      document
+        .getElementById("scholarshipLoginResendBtn")
+        ?.addEventListener("click", async function () {
+          const btn = this;
+          btn.disabled = true;
+          btn.textContent = "Sending...";
+
+          const formData = new FormData();
+          formData.append("phone_number", scholarshipLoginPhone);
+
+          try {
+            const response = await fetch(
+              '{% url "scholarship_test:scholarship_resend_otp" %}',
+              {
+                method: "POST",
+                headers: { "X-CSRFToken": getCSRF() },
+                body: formData,
+              },
+            );
+
+            const data = await response.json();
+
+            if (data.success) {
+              Swal.fire({
+                icon: "success",
+                title: "OTP Sent",
+                text: "A new OTP has been sent to your phone",
+              });
+            } else {
+              Swal.fire({
+                icon: "error",
+                title: "Error",
+                text: data.error || "Failed to send OTP",
+              });
+            }
+          } catch (err) {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: "An error occurred. Please try again.",
+            });
+          }
+
+          btn.disabled = false;
+          btn.textContent = "Resend OTP";
+        });
+
+      // Scholarship Registration - Submit Details
+      document
+        .getElementById("scholarshipRegSubmitBtn")
+        ?.addEventListener("click", async function () {
+          const grade = document.getElementById("scholarshipGrade").value;
+          const board = document.getElementById("scholarshipBoard").value;
+          const name = document.getElementById("scholarshipName").value;
+          const phone = document.getElementById("scholarshipRegPhone").value;
+
+          if (!grade) {
+            Swal.fire({
+              icon: "error",
+              title: "Required",
+              text: "Please select your grade",
+            });
+            return;
+          }
+          if (!board) {
+            Swal.fire({
+              icon: "error",
+              title: "Required",
+              text: "Please select your board",
+            });
+            return;
+          }
+          if (!name.trim()) {
+            Swal.fire({
+              icon: "error",
+              title: "Required",
+              text: "Please enter your name",
+            });
+            return;
+          }
+          if (phone.length !== 10) {
+            Swal.fire({
+              icon: "error",
+              title: "Invalid Phone",
+              text: "Please enter a valid 10-digit mobile number",
+            });
+            return;
+          }
+
+          scholarshipRegPhone = phone;
+
+          const formData = new FormData();
+          formData.append("grade", grade);
+          formData.append("board", board);
+          formData.append("name", name);
+          formData.append("phone_number", phone);
+
+          try {
+            const response = await fetch(
+              '{% url "scholarship_test:scholarship_register_step2" %}',
+              {
+                method: "POST",
+                headers: { "X-CSRFToken": getCSRF() },
+                body: formData,
+              },
+            );
+
+            if (response.ok) {
+              document.getElementById("scholarshipRegMaskedPhone").textContent =
+                phone.slice(0, 6) + "****";
+              document.getElementById("scholarshipRegContent1").style.display =
+                "none";
+              document.getElementById("scholarshipRegContent2").style.display =
+                "block";
+              document
+                .getElementById("scholarshipRegStep1")
+                .classList.remove("active");
+              document
+                .getElementById("scholarshipRegStep1")
+                .classList.add("completed");
+              document
+                .getElementById("scholarshipRegStep2")
+                .classList.add("active");
+              document.getElementById("scholarshipRegOtp").focus();
+            } else {
+              const html = await response.text();
+              document.body.innerHTML = html;
+            }
+          } catch (err) {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: "An error occurred. Please try again.",
+            });
+          }
+        });
+
+      // Scholarship Registration - Verify OTP
+      document
+        .getElementById("scholarshipRegVerifyBtn")
+        ?.addEventListener("click", async function () {
+          const otp = document.getElementById("scholarshipRegOtp").value;
+          const errorDiv = document.getElementById("scholarshipRegError");
+
+          if (otp.length !== 4) {
+            errorDiv.textContent = "Please enter a valid 4-digit OTP";
+            errorDiv.style.display = "block";
+            return;
+          }
+
+          errorDiv.style.display = "none";
+
+          const formData = new FormData();
+          formData.append("phone_number", scholarshipRegPhone);
+          formData.append("otp_code", otp);
+
+          try {
+            const response = await fetch(
+              '{% url "scholarship_test:scholarship_verify_otp" %}',
+              {
+                method: "POST",
+                headers: { "X-CSRFToken": getCSRF() },
+                body: formData,
+              },
+            );
+
+            const data = await response.json();
+
+            if (data.success) {
+              const modal = bootstrap.Modal.getInstance(
+                document.getElementById("scholarshipRegisterModal"),
+              );
+              if (modal) modal.hide();
+
+              Swal.fire({
+                icon: "success",
+                title: "Registered!",
+                text: "Redirecting to dashboard...",
+                timer: 1500,
+                showConfirmButton: false,
+              }).then(() => {
+                window.location.href =
+                  '{% url "scholarship_test:scholarship_dashboard" %}';
+              });
+            } else {
+              errorDiv.textContent = data.error || "Invalid OTP";
+              errorDiv.style.display = "block";
+            }
+          } catch (err) {
+            errorDiv.textContent = "An error occurred. Please try again.";
+            errorDiv.style.display = "block";
+          }
+        });
+
+      // Scholarship Registration - Resend OTP
+      document
+        .getElementById("scholarshipRegResendBtn")
+        ?.addEventListener("click", async function () {
+          const btn = this;
+          btn.disabled = true;
+          btn.textContent = "Sending...";
+
+          const formData = new FormData();
+          formData.append("phone_number", scholarshipRegPhone);
+
+          try {
+            const response = await fetch(
+              '{% url "scholarship_test:scholarship_resend_otp" %}',
+              {
+                method: "POST",
+                headers: { "X-CSRFToken": getCSRF() },
+                body: formData,
+              },
+            );
+
+            const data = await response.json();
+
+            if (data.success) {
+              Swal.fire({
+                icon: "success",
+                title: "OTP Sent",
+                text: "A new OTP has been sent to your phone",
+              });
+            } else {
+              Swal.fire({
+                icon: "error",
+                title: "Error",
+                text: data.error || "Failed to send OTP",
+              });
+            }
+          } catch (err) {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: "An error occurred. Please try again.",
+            });
+          }
+
+          btn.disabled = false;
+          btn.textContent = "Resend OTP";
+        });
+
+      // Input validation - only numbers
+      document
+        .getElementById("scholarshipLoginPhone")
+        ?.addEventListener("input", function (e) {
+          this.value = this.value.replace(/\D/g, "");
+        });
+
+      document
+        .getElementById("scholarshipLoginOtp")
+        ?.addEventListener("input", function (e) {
+          this.value = this.value.replace(/\D/g, "");
+        });
+
+      document
+        .getElementById("scholarshipRegPhone")
+        ?.addEventListener("input", function (e) {
+          this.value = this.value.replace(/\D/g, "");
+        });
+
+      document
+        .getElementById("scholarshipRegOtp")
+        ?.addEventListener("input", function (e) {
+          this.value = this.value.replace(/\D/g, "");
+        });
+
+      // Reset modals when closed
+      document
+        .getElementById("scholarshipLoginModal")
+        ?.addEventListener("hidden.bs.modal", function () {
+          showScholarshipLoginStep1();
+        });
+
+      document
+        .getElementById("scholarshipRegisterModal")
+        ?.addEventListener("hidden.bs.modal", function () {
+          showScholarshipRegStep1();
+        });
+    </script> -->
+
+    <!-- <script>
       function clearScholarshipSession() {
         // Clear scholarship-related session data
         fetch('{% url "scholarship_test:scholarship_logout" %}', {
-          method: 'GET',
-          credentials: 'same-origin'
-        }).then(() => {
-          // After clearing session, redirect to registration
-          window.location.href = '{% url "scholarship_test:scholarship_register" %}';
-        }).catch(() => {
-          // Even if fetch fails, redirect to registration
-          window.location.href = '{% url "scholarship_test:scholarship_register" %}';
-        });
+          method: "GET",
+          credentials: "same-origin",
+        })
+          .then(() => {
+            // After clearing session, redirect to registration
+            window.location.href =
+              '{% url "scholarship_test:scholarship_register" %}';
+          })
+          .catch(() => {
+            // Even if fetch fails, redirect to registration
+            window.location.href =
+              '{% url "scholarship_test:scholarship_register" %}';
+          });
       }
-    </script>
+    </script> -->
 
     {% if messages %}
     <script>

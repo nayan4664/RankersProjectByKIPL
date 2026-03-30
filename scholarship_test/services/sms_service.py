@@ -22,8 +22,110 @@ def send_scholarship_result_sms(phone_number: str, student_name: str, score: int
         f"Thank you!"
     )
     
-    # Call the actual SMS sending function
     return _send_sms(phone, message)
+
+
+def send_scholarship_result_sms_dlt(phone_number: str, student_name: str, score: int, 
+                                     total_questions: int, scholarship_percentage: int):
+    
+    import http.client
+    import re
+    import json
+
+    
+    # Normalize phone number - extract only digits
+    phone = re.sub(r'\D', '', str(phone_number))
+    
+    # Handle country code if present
+    if phone.startswith('91') and len(phone) > 10:
+        phone = phone[2:]
+    
+    # Final validation - must be exactly 10 digits
+    if not phone or len(phone) != 10 or not phone.isdigit():
+        logger.error(f"Invalid phone number format after normalization: '{phone_number}' -> '{phone}'")
+        return False, f"Invalid phone number format: {phone_number}"
+    
+    # Get settings
+    auth_key = getattr(settings, 'MSG91_AUTH_KEY', None)
+    # Template ID from settings: 1207177329008677759
+    template_id = getattr(settings, 'MSG91_TEMPLATE_SCHOLARSHIP_RESULT', '1207177329008677759')
+    academy_contact = getattr(settings, 'SCHOLARSHIP_ACADEMY_CONTACT', '8329100890')
+    
+    if not auth_key:
+        logger.error("MSG91_AUTH_KEY not configured")
+        return False, "SMS service not configured - missing auth key"
+    
+    # Validate academy contact - ensure it's 10 digits
+    academy_contact = re.sub(r'\D', '', str(academy_contact))
+    if len(academy_contact) > 10:
+        academy_contact = academy_contact[-10:]
+    
+    logger.info(f"Sending scholarship result SMS to {phone}")
+    logger.info(f"Student: {student_name}, Score: {score}/{total_questions}, Scholarship: {scholarship_percentage}%")
+    logger.info(f"Template ID: {template_id}, Academy Contact: {academy_contact}")
+    
+    # Build the payload with proper variable formatting for MSG91
+    # Convert all values to strings and handle None/empty values
+    var1 = str(student_name) if student_name else ''
+    var2 = str(score) if score is not None else ''
+    var3 = str(total_questions) if total_questions is not None else ''
+    var4 = str(scholarship_percentage) if scholarship_percentage is not None else ''
+    var5 = str(scholarship_percentage) if scholarship_percentage is not None else ''
+    var6 = str(academy_contact) if academy_contact else ''
+    
+    payload = """{{"template_id": "{template_id}", "short_url": "0", "short_url_expiry": "120", "realTimeResponse": "1", "recipients": [{{"mobiles": "91{phone}", "VAR1": "{var1}", "VAR2": "{var2}", "VAR3": "{var3}", "VAR4": "{var4}", "VAR5": "{var5}", "VAR6": "{var6}"}}]}}""".format(
+        template_id=template_id,
+        phone=phone,
+        var1=var1,
+        var2=var2,
+        var3=var3,
+        var4=var4,
+        var5=var5,
+        var6=var6
+    )
+    
+    headers = {
+        'accept': "application/json",
+        'authkey': auth_key,
+        'content-type': "application/json"
+    }
+    
+    logger.info(f"MSG91 Request Payload: {payload}")
+    
+    # Use http.client exactly as user's example
+    try:
+        conn = http.client.HTTPSConnection("control.msg91.com")
+        conn.request("POST", "/api/v5/flow", payload, headers)
+        
+        res = conn.getresponse()
+        data = res.read()
+        response_text = data.decode("utf-8")
+        
+        logger.info(f"MSG91 HTTP response status: {res.status}")
+        logger.info(f"MSG91 HTTP response body: {response_text}")
+        
+        conn.close()
+        
+        # Check response
+        if res.status == 200:
+            # Check if response contains success
+            if '"type":"success"' in response_text or '"type" : "success"' in response_text:
+                logger.info(f"Scholarship result SMS sent successfully to {phone}")
+                return True, "SMS sent successfully"
+            elif 'success' in response_text.lower():
+                logger.info(f"Scholarship result SMS sent successfully to {phone}")
+                return True, "SMS sent successfully"
+            else:
+                logger.error(f"MSG91 API error: {response_text}")
+                return False, f"SMS sending failed: {response_text[:100]}"
+        else:
+            logger.error(f"MSG91 HTTP error: {res.status}")
+            logger.error(f"Response: {response_text}")
+            return False, f"HTTP error: {res.status} - {response_text[:100]}"
+            
+    except Exception as e:
+        logger.error(f"MSG91 request failed: {str(e)}", exc_info=True)
+        return False, f"SMS service error: {str(e)}"
 
 
 def _send_sms(phone_number: str, message: str):
@@ -108,3 +210,157 @@ def send_result_notification(phone_number: str, student_name: str, attempt_id: i
     )
     
     return _send_sms(phone_number, message)
+
+
+def send_success_sms(phone_number: str, var1: str = None, var2: str = None, var3: str = None,
+                     var4: str = None, var5: str = None, var6: str = None):
+    """
+    Send success SMS using MSG91 flow API.
+    
+    Template ID: 69b5210880847f675605d7b3
+    
+    Parameters:
+    - phone_number: Recipient mobile number
+    - var1-var6: Template variables
+    
+    Returns:
+    - Tuple of (success: bool, message: str)
+    """
+    import http.client
+    import re
+    import json
+    
+    # Normalize phone number - extract only digits
+    phone = re.sub(r'\D', '', str(phone_number))
+    
+    # Handle country code if present
+    if phone.startswith('91') and len(phone) > 10:
+        phone = phone[2:]
+    
+    # Final validation - must be exactly 10 digits
+    if not phone or len(phone) != 10 or not phone.isdigit():
+        logger.error(f"Invalid phone number format after normalization: '{phone_number}' -> '{phone}'")
+        return False, f"Invalid phone number format: {phone_number}"
+    
+    # Get settings
+    auth_key = getattr(settings, 'MSG91_AUTH_KEY', None)
+    template_id = getattr(settings, 'MSG91_TEMPLATE_SUCCESS', '69b5210880847f675605d7b3')
+    
+    if not auth_key:
+        logger.error("MSG91_AUTH_KEY not configured")
+        return False, "SMS service not configured - missing auth key"
+    
+    logger.info(f"Sending success SMS to {phone}")
+    logger.info(f"VAR1: {var1}, VAR2: {var2}, VAR3: {var3}, VAR4: {var4}, VAR5: {var5}, VAR6: {var6}")
+    
+    # Build the payload with proper variable formatting for MSG91
+    # Convert all values to strings and handle None/empty values
+    var1_str = str(var1) if var1 else ''
+    var2_str = str(var2) if var2 else ''
+    var3_str = str(var3) if var3 else ''
+    var4_str = str(var4) if var4 else ''
+    var5_str = str(var5) if var5 else ''
+    var6_str = str(var6) if var6 else ''
+    
+    payload = """{{"template_id": "{template_id}", "short_url": "0", "short_url_expiry": "120", "realTimeResponse": "1", "recipients": [{{"mobiles": "91{phone}", "VAR1": "{var1}", "VAR2": "{var2}", "VAR3": "{var3}", "VAR4": "{var4}", "VAR5": "{var5}", "VAR6": "{var6}"}}]}}""".format(
+        template_id=template_id,
+        phone=phone,
+        var1=var1_str,
+        var2=var2_str,
+        var3=var3_str,
+        var4=var4_str,
+        var5=var5_str,
+        var6=var6_str
+    )
+    
+    headers = {
+        'accept': "application/json",
+        'authkey': auth_key,
+        'content-type': "application/json"
+    }
+    
+    logger.info(f"MSG91 Request Payload: {payload}")
+    
+    # Use http.client exactly as user's example
+    try:
+        conn = http.client.HTTPSConnection("control.msg91.com")
+        conn.request("POST", "/api/v5/flow", payload, headers)
+        
+        res = conn.getresponse()
+        data = res.read()
+        response_text = data.decode("utf-8")
+        
+        logger.info(f"MSG91 HTTP response status: {res.status}")
+        logger.info(f"MSG91 HTTP response body: {response_text}")
+        
+        conn.close()
+        
+        # Check response
+        if res.status == 200:
+            # Check if response contains success
+            if '"type":"success"' in response_text or '"type" : "success"' in response_text:
+                logger.info(f"Success SMS sent successfully to {phone}")
+                return True, "SMS sent successfully"
+            elif 'success' in response_text.lower():
+                logger.info(f"Success SMS sent successfully to {phone}")
+                return True, "SMS sent successfully"
+            else:
+                logger.error(f"MSG91 API error: {response_text}")
+                return False, f"SMS sending failed: {response_text[:100]}"
+        else:
+            logger.error(f"MSG91 HTTP error: {res.status}")
+            logger.error(f"Response: {response_text}")
+            return False, f"HTTP error: {res.status} - {response_text[:100]}"
+            
+    except Exception as e:
+        logger.error(f"MSG91 request failed: {str(e)}", exc_info=True)
+        return False, f"SMS service error: {str(e)}"
+
+
+def send_scholarship_success_sms(phone_number: str, student_name: str, score: int,
+                                  total_questions: int, scholarship_percentage: int,
+                                  academy_contact: str = None):
+    """
+    Send scholarship success SMS using the user-provided template.
+    
+    Template ID: 69b5210880847f675605d7b3
+    
+    Template variables:
+    - VAR1: Student name
+    - VAR2: Score
+    - VAR3: Total questions
+    - VAR4: Scholarship percentage
+    - VAR5: Scholarship percentage (repeated)
+    - VAR6: Academy contact number
+    
+    Parameters:
+    - phone_number: Recipient mobile number
+    - student_name: Name of the student
+    - score: Marks obtained
+    - total_questions: Total marks
+    - scholarship_percentage: Scholarship percentage awarded
+    - academy_contact: Academy contact number (optional, uses settings default)
+    
+    Returns:
+    - Tuple of (success: bool, message: str)
+    """
+    import re
+    
+    # Get academy contact from settings if not provided
+    if not academy_contact:
+        academy_contact = getattr(settings, 'SCHOLARSHIP_ACADEMY_CONTACT', '8329100890')
+    
+    # Normalize academy contact - ensure it's 10 digits
+    academy_contact = re.sub(r'\D', '', str(academy_contact))
+    if len(academy_contact) > 10:
+        academy_contact = academy_contact[-10:]
+    
+    return send_success_sms(
+        phone_number=phone_number,
+        var1=student_name,
+        var2=str(score),
+        var3=str(total_questions),
+        var4=str(scholarship_percentage),
+        var5=str(scholarship_percentage),
+        var6=academy_contact
+    )

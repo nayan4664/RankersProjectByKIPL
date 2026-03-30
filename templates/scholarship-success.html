@@ -31,8 +31,8 @@
             {{ student.grade }} - {{ student.board }}
           </div>
         </div>
-        <div class="avatar-circle me-3">{{ student.name|slice:":1" }}</div>
-        <a href="{% url 'scholarship_test:scholarship_logout' %}" class="btn btn-light btn-sm rounded-circle">
+          <div class="avatar-circle me-3">{{ student.name|slice:":1" }}</div>
+        <a href="{% url 'login' %}" class="btn btn-light btn-sm rounded-circle">
           <i class="bi bi-box-arrow-right"></i>
         </a>
       </div>
@@ -140,7 +140,7 @@
           </p>
   
           <a href="tel:+919087676545" class="btn w-100 py-2 fw-bold" style="background-color: #f0d687; color: #000; border-radius: 8px;">
-            <i class="bi bi-telephone me-2"></i> +91 9087676545
+            <i class="bi bi-telephone me-2"></i> +91 8329100890
           </a>
   
         </div>
@@ -148,16 +148,25 @@
   
         <div class="sms-box mt-4">
   
-          <h6><i class="bi bi-chat-dots me-2"></i>SMS Notification Sent</h6>
+          <h6><i class="bi bi-chat-dots me-2"></i>SMS Notification</h6>
   
-          <p class="mb-0 text-muted">
+          {% if sms_sent %}
+          <p class="mb-0 text-success">
+            <i class="bi bi-check-circle-fill me-1"></i>
             A confirmation SMS with your test results has been sent to your registered mobile number <strong>+91 {{ student.phone_number }}</strong>.
           </p>
+          {% else %}
+          <p class="mb-0 text-warning">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            SMS could not be sent to your mobile number. {% if sms_error %}Error: {{ sms_error }}{% endif %}
+            Please note down your result reference: <strong>RTSE-{{ attempt.id }}</strong>
+          </p>
+          {% endif %}
   
         </div>
   
   
-        <a href="{% url 'scholarship_test:scholarship_logout' %}" class="btn btn-light w-100 mt-4 py-3 border" style="border-radius: 10px;">
+        <a href="{% url 'login' %}" class="btn btn-light w-100 mt-4 py-3 border" style="border-radius: 10px;">
           <i class="bi bi-house-door me-2"></i> Return to Home
         </a>
   
