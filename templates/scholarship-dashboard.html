@@ -4,7 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Student Portal - RTSE 2026</title>
+    <title>Scholarship Assessment Test - RTSE 2026</title>
     <link
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
@@ -33,7 +33,7 @@
               Ranker's Talent Search Exam
             </h5>
             <small class="text-muted d-block" style="font-size: 0.7rem"
-              >Student Portal</small
+              >Student Assessment Test</small
             >
           </div>
         </div>
@@ -44,7 +44,7 @@
               {{ student.grade|default:"Grade" }} - {{ student.board|default:"Board" }}
             </div>
           </div>
-          <div class="avatar-circle me-3">{{ student.name|slice:":1"|default:"S" }}</div>
+          <!-- <div class="avatar-circle me-3">{{ student.name|slice:":1"|default:"S" }}</div> -->
           <a href="{% url 'login' %}" class="btn btn-light btn-sm rounded-circle">
             <i class="bi bi-box-arrow-right"></i>
           </a>

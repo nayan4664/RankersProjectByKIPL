@@ -171,6 +171,9 @@ def scholarship_verify_otp(request):
         else:
             # For registration (new student), update student details from session
             # IMPORTANT: Get name from session - this is REQUIRED for new registrations
+            # Force refresh the student object from database to get latest data
+            student.refresh_from_db()
+            
             name = request.session.get('scholarship_temp_name') or ''
             name = name.strip()
             grade = request.session.get('scholarship_grade') or ''
@@ -190,11 +193,13 @@ def scholarship_verify_otp(request):
             if board:
                 student.board = board
             
-            # For new students, use fallback ONLY if name was not provided at all
-            # (not if there's already a valid name from above)
-            if not student.name:
-                student.name = f"Student-{student.phone_number[-4:]}"
-                logger.info(f"Set fallback name for new student {student.id}: {student.name}")
+            # Save immediately to ensure name is stored
+            student.save()
+            logger.info(f"Student {student.id} saved with name: '{student.name}'")
+            
+            # Reload to verify name was saved
+            student.refresh_from_db()
+            logger.info(f"After refresh - Student {student.id} name: '{student.name}'")
         
         # Note: For existing students, we DON'T apply the fallback name
         # We preserve whatever name is in the database (even if empty)
@@ -489,11 +494,13 @@ def scholarship_success(request, attempt_id):
         from scholarship_test.services.sms_service import send_scholarship_result_sms_dlt
         try:
             if student.phone_number:
-                # Use student name or fallback to a generated name
+                # Use student name as-is (must be entered during registration)
                 student_name = student.name
                 if not student_name or student_name.strip() == '':
-                    student_name = f"Student-{student.phone_number[-4:]}"
-                    logger.warning(f"Student {student.id} has empty name on SMS retry, using fallback: {student_name}")
+                    # Don't use fallback - leave empty
+                    logger.warning(f"Student {student.id} has empty name, using empty string")
+                    student_name = ''
+                logger.info(f"Using student name for SMS retry: {student_name}")
                 
                 logger.info(f"Retrying SMS send for attempt {attempt.id} to {student.phone_number}")
                 sms_result, sms_message = send_scholarship_result_sms_dlt(

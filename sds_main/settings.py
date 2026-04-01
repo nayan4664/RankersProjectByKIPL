@@ -144,20 +144,20 @@ MSG91_AUTH_KEY = "493211AgvoFrlV3h698f0555P1"
 MSG91_TEMPLATE_LOGIN = "698b1b5a68286b4de314fbc2"
 MSG91_TEMPLATE_GENERAL = "698ecc30737f4574275a3f78"
 
-# Scholarship result SMS template (DLT approved)
-# Using user-provided template ID: 69b5210880847f675605d7b3
-# Previously: 1207177329008677759
+# Scholarship result SMS template
+# User-provided template ID: 69cb62066737ad5136011e13
+# DLT template ID: 1207177329008677759
 # Sender ID: RNKARS
-MSG91_TEMPLATE_SCHOLARSHIP_RESULT = "69b5210880847f675605d7b3"
+MSG91_TEMPLATE_SCHOLARSHIP_RESULT = "69cb62066737ad5136011e13"
 
 # Success SMS template (user provided)
-# Template ID: 69b5210880847f675605d7b3
-MSG91_TEMPLATE_SUCCESS = "69b5210880847f675605d7b3"
+# Template ID: 69cb62066737ad5136011e13
+MSG91_TEMPLATE_SUCCESS = "69cb62066737ad5136011e13"
 
 MSG91_SENDER_ID = "RNKARS"
 
-# Academy contact number for scholarship SMS
-SCHOLARSHIP_ACADEMY_CONTACT = "8329100890"
+# Academy contact number for scholarship SMS (CTA number)
+SCHOLARSHIP_ACADEMY_CONTACT = "918329100890"
 
 # Study download specific template (uses login template for now)
 MSG91_STUDY_OTP_TEMPLATE_ID = "698b1b5a68286b4de314fbc2"
@@ -198,21 +198,7 @@ EMAIL_HOST_USER = 'therankersacademyngp@gmail.com'
 EMAIL_HOST_PASSWORD = 'bniu pgxo vith gzma'  # App password
 DEFAULT_FROM_EMAIL = "Ranker's Academy <therankersacademyngp@gmail.com>"
 
-# ============================
-# WhatsApp Cloud API 
-# ============================
-
-WHATSAPP_ENABLED = True
-WHATSAPP_MOCK_MODE = True   
-
-WHATSAPP_CLOUD_API_VERSION = "v21.0"
-WHATSAPP_PHONE_NUMBER_ID = ""     
-WHATSAPP_ACCESS_TOKEN = ""         
-WHATSAPP_DEFAULT_COUNTRY_CODE = "91"
-
-
-WHATSAPP_TEMPLATE_NAME = "sds_report_ready"   
-WHATSAPP_TEMPLATE_LANGUAGE = "en_IN"         
+     
 
 # Logging configuration for debugging OTP issues
 LOGGING = {

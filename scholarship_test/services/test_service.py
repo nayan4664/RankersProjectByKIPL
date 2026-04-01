@@ -1,4 +1,3 @@
-
 import logging
 from django.db import transaction
 from django.utils import timezone
@@ -146,11 +145,9 @@ def submit_test(attempt_id: int, answers: dict):
             logger.error(f"Cannot send SMS: Student {student.id} has no phone number")
             sms_error = "No phone number on student record"
         else:
-            # Use student name or fallback to a generated name
+            # Use student name as-is (must be entered during registration)
             student_name = student.name
-            if not student_name or student_name.strip() == '':
-                student_name = f"Student-{student.phone_number[-4:]}"
-                logger.warning(f"Student {student.id} has empty name, using fallback: {student_name}")
+            logger.info(f"Using student name from registration: {student_name}")
             
             logger.info(f"Attempting to send SMS to {student.phone_number} for student {student_name}")
             sms_result, sms_message = send_scholarship_result_sms_dlt(
@@ -253,11 +250,9 @@ def auto_submit_expired_test(attempt_id: int):
     try:
         student = attempt.student
         if student.phone_number:
-            # Use student name or fallback to a generated name
+            # Use student name as-is (must be entered during registration)
             student_name = student.name
-            if not student_name or student_name.strip() == '':
-                student_name = f"Student-{student.phone_number[-4:]}"
-                logger.warning(f"Student {student.id} has empty name, using fallback: {student_name}")
+            logger.info(f"Using student name from registration for expired test: {student_name}")
             
             logger.info(f"Attempting to send SMS for expired test to {student.phone_number} for student {student_name}")
             sms_result, sms_message = send_scholarship_result_sms_dlt(

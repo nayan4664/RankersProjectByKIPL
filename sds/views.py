@@ -1813,7 +1813,10 @@ def delete_student(request, id):
 
 @login_required
 def system_management(request):
-    return render(request, "system-management.html")
+    context = {
+         "teacher_name": _display_name(request.user),
+    }
+    return render(request, "system-management.html", context)
 
 
 
@@ -2408,6 +2411,7 @@ def test(request):
 
     return render(request, "test.html", {
         "subjects": subjects,
+        "student": student,
         "target_subject_id": target_subject_id,
         "target_chapter_id": target_chapter_id,
         "allowed_topic_ids": allowed_topic_ids,  

@@ -23,6 +23,13 @@
       </button>
       <button
         class="btn nav-btn"
+        onclick="loadPage('{% url 'bridgecourse:bridgecourse-management' %}', this)"
+      >
+        <i class="bi bi-award"></i>
+        Bridge Course Management
+      </button>
+      <button
+        class="btn nav-btn"
         onclick="loadPage('{% url 'user-management' %}', this)"
       >
         <i class="bi bi-people"></i>

@@ -73,15 +73,15 @@ def send_scholarship_result_sms_dlt(phone_number: str, student_name: str, score:
     var5 = str(scholarship_percentage) if scholarship_percentage is not None else ''
     var6 = str(academy_contact) if academy_contact else ''
     
-    payload = """{{"template_id": "{template_id}", "short_url": "0", "short_url_expiry": "120", "realTimeResponse": "1", "recipients": [{{"mobiles": "91{phone}", "VAR1": "{var1}", "VAR2": "{var2}", "VAR3": "{var3}", "VAR4": "{var4}", "VAR5": "{var5}", "VAR6": "{var6}"}}]}}""".format(
+    payload = """{{"template_id": "{template_id}", "short_url": "0", "short_url_expiry": "120", "realTimeResponse": "1", "recipients": [{{"mobiles": "91{phone}", "name": "{name}", "score": "{score}", "total": "{total}", "percentage": "{percentage}", "scholarship": "{scholarship}", "mobile": "{mobile}"}}]}}""".format(
         template_id=template_id,
         phone=phone,
-        var1=var1,
-        var2=var2,
-        var3=var3,
-        var4=var4,
-        var5=var5,
-        var6=var6
+        name=var1,
+        score=var2,
+        total=var3,
+        percentage=var4,
+        scholarship=var5,
+        mobile=var6
     )
     
     headers = {
@@ -262,15 +262,15 @@ def send_success_sms(phone_number: str, var1: str = None, var2: str = None, var3
     var5_str = str(var5) if var5 else ''
     var6_str = str(var6) if var6 else ''
     
-    payload = """{{"template_id": "{template_id}", "short_url": "0", "short_url_expiry": "120", "realTimeResponse": "1", "recipients": [{{"mobiles": "91{phone}", "VAR1": "{var1}", "VAR2": "{var2}", "VAR3": "{var3}", "VAR4": "{var4}", "VAR5": "{var5}", "VAR6": "{var6}"}}]}}""".format(
+    payload = """{{"template_id": "{template_id}", "short_url": "0", "short_url_expiry": "120", "realTimeResponse": "1", "recipients": [{{"mobiles": "91{phone}", "name": "{name}", "score": "{score}", "total": "{total}", "percentage": "{percentage}", "scholarship": "{scholarship}", "mobile": "{mobile}"}}]}}""".format(
         template_id=template_id,
         phone=phone,
-        var1=var1_str,
-        var2=var2_str,
-        var3=var3_str,
-        var4=var4_str,
-        var5=var5_str,
-        var6=var6_str
+        name=var1_str,
+        score=var2_str,
+        total=var3_str,
+        percentage=var4_str,
+        scholarship=var5_str,
+        mobile=var6_str
     )
     
     headers = {
