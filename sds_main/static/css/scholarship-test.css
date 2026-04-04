@@ -536,3 +536,37 @@ main {
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(16, 185, 129, 0.45);
 }
+
+/* Proctoring Status Styles */
+.proctoring-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.proctoring-status i {
+  font-size: 18px;
+  color: #64748b;
+}
+
+.proctoring-status .status-waiting {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
+.proctoring-status .status-ok {
+  color: #059669;
+  font-weight: 700;
+}
+
+.proctoring-status .status-error {
+  color: #dc2626;
+  font-weight: 700;
+}

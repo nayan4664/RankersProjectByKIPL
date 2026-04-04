@@ -4,7 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Scholarship Assessment Test</title>
+    <title>Rankers Talent Search Exam - Scholarship Test</title>
     <link
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
@@ -42,7 +42,6 @@
               {{ student.grade }} - {{ student.board }}
             </div>
           </div>
-          <!-- <div class="avatar-circle me-3">{{ student.name|slice:":1" }}</div> -->
           <a href="{% url 'login' %}" class="btn btn-light btn-sm rounded-circle">
             <i class="bi bi-box-arrow-right"></i>
           </a>
@@ -129,6 +128,10 @@
       </div>
     </footer>
 
+
+
+
+
     <div class="modal-overlay" id="warningModal">
       <div class="modal-content">
         <div class="modal-icon warning">
@@ -186,6 +189,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     
     <script>
+      // Existing variables (declared at top for accessibility)
       const questions = {{ questions|safe }};
       const totalQuestions = {{ total_questions }};
       const timeLimit = {{ time_limit }};
@@ -197,7 +201,9 @@
       let timerInterval;
       let isSubmitted = false;
 
-      document.addEventListener('DOMContentLoaded', function() {
+      // Initialize test on page load
+      function initializeTest() {
+        // Initialize the test after proctoring is complete
         if (questions && questions.length > 0) {
           loadQuestion(0);
           buildQuestionNavigator();
@@ -226,7 +232,7 @@
         } else {
           document.querySelector('.question-body').innerHTML = '<div class="alert alert-warning">No questions available. Please contact admin.</div>';
         }
-      });
+      }
 
       function loadQuestion(index) {
         if (index < 0 || index >= questions.length) return;
@@ -477,6 +483,13 @@
           }
         }
         return cookieValue;
+      }
+
+      // Initialize test on page load
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeTest);
+      } else {
+        initializeTest();
       }
     </script>
     

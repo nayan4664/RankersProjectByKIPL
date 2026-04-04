@@ -3,7 +3,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Scholarship UI</title>
+    <title>Rankers Talent Search Exam - Home</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
@@ -115,9 +115,9 @@
       <div class="about-box">
         <div>
           <p class="about-intro">
-            RTSE helps students nourish their minds by preparing them to excel
+            The Rankers Academy helps students nourish their minds by preparing them to excel
             in the field of Engineering and Pre-medical Entrance Test
-            Examinations by studying at RTSE. The goal of RTSE is to bring
+            Examinations. The goal of RTSE(Rankers Talent Search Exam) is to bring
             together the nation's young talent on a single platform and help
             them realize their full potential via careful assessment, practice,
             and counseling.
@@ -346,7 +346,7 @@
           <div class="faq-answer">
             <p>
               RTSE (Rankers Talent Search Exam) is a national level test that
-              assesses students' skills and aptitude. It provides opportunities
+              assesses student's skills and aptitude. It provides opportunities
               to win scholarships up to 50% for various courses we offer.
             </p>
           </div>
@@ -359,7 +359,7 @@
           <div class="faq-answer">
             <p>
               Students from Class 7 to Class 12 are eligible to appear for the
-              PWSAT 2026 scholarship exam. Both online and offline modes are
+              RTSE 2026 scholarship exam. Both online and offline modes are
               available.
             </p>
           </div>
@@ -384,7 +384,7 @@
           </div>
           <div class="faq-answer">
             <p>
-              The PWSAT 2026 exam is of 60 minutes duration and consists of
+              The RTSE 2026 exam is of 20 minutes duration and consists of 20
               multiple-choice questions (MCQ) covering various subjects and
               aptitude areas.
             </p>
@@ -397,9 +397,7 @@
           </div>
           <div class="faq-answer">
             <p>
-              After qualifying the exam, the scholarship amount will be credited
-              directly to your account and can be used for tuition fees, study
-              materials, and other educational expenses.
+              After qualifying the exam, the secured scholarship will be displayed directly on your screen after you submit the exam. Also you will receive a sms response from our team, the sms will include your test score and scholarship secured and our CTA number.
             </p>
           </div>
         </div>
@@ -424,10 +422,7 @@
           </div>
           <div class="faq-answer">
             <p>
-              The results for RTSE-2026 will be announced within 15 days of
-              taking the exam. You will receive an email and SMS notification
-              with your score and scholarship details. You can also check your
-              results on our student portal.
+              The results for RTSE-2026 will be announced right after you finish your exam. You will receive an SMS notification with your score and scholarship details. You can also check your results on our student portal.
             </p>
           </div>
         </div>
@@ -598,6 +593,7 @@
                   <option value="">Select board</option>
                   <option value="CBSE">CBSE</option>
                   <option value="State">State Board</option>
+                  <option value="ICSE">ICSE</option>
                 </select>
               </div>
               
@@ -670,6 +666,16 @@
       // Scholarship Modal Functions
       let scholarshipLoginPhone = '';
       let scholarshipRegPhone = '';
+      
+      // Check for show_register query parameter on page load
+      document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('show_register') === '1') {
+          showScholarshipRegisterModal();
+          // Clear the query parameter so it doesn't persist
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      });
       
       function getCSRF() {
         return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';

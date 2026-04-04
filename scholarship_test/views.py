@@ -51,32 +51,13 @@ def scholarship_home(request):
 
 
 def scholarship_register(request):
-   
     # Check if user already has session
     if 'scholarship_student_id' in request.session:
         return redirect('scholarship_test:scholarship_dashboard')
     
-    # Get session data if coming back after OTP sent
-    grade = request.session.get('scholarship_grade')
-    board = request.session.get('scholarship_board')
-    phone_number = request.session.get('scholarship_temp_phone')
-    
-    # Determine current step
-    if phone_number:
-        step = 2
-        phone = phone_number[-4:].rjust(10, '*')
-    else:
-        step = 1
-        phone = ''
-        phone_number = ''
-    
-    return render(request, 'scholarship-register.html', {
-        'step': step,
-        'phone': phone,
-        'phone_number': phone_number,
-        'grade': grade,
-        'board': board
-    })
+    # If not coming back after OTP sent, redirect to landing page with modal
+    # The landing page already has the registration modal
+    return redirect(f"{reverse('scholarship_test:scholarship_landing')}?show_register=1")
 
 
 def scholarship_register_step2(request):

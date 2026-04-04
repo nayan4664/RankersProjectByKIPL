@@ -846,7 +846,6 @@ def check_email_exists(request):
 
 
 @csrf_protect
-@csrf_protect
 @transaction.atomic
 def register_student(request):
     # Check if it's an AJAX request
