@@ -8,19 +8,21 @@
   <div class="card-box p-4 mb-4">
     <div class="d-flex gap-3">
       <button
-        class="btn nav-btn"
+        class="btn nav-btn active"
         onclick="loadPage('{% url 'syllabus-management' %}', this)"
       >
         <i class="bi bi-book-open"></i>
         Syllabus Management
       </button>
+
       <button
         class="btn nav-btn"
-        onclick="loadPage('{% url 'scholarship_test:scholarship_management' %}', this)"
+        onclick="loadPage('{% url 'scholarship_test:scholarshiptest_management' %}', this)"
       >
-        <i class="bi bi-award"></i>
-        Scholarship Test Management
+        <i class="bi bi-mortarboard"></i>
+        Scholarship Management
       </button>
+
       <button
         class="btn nav-btn"
         onclick="loadPage('{% url 'bridgecourse:bridgecourse-management' %}', this)"

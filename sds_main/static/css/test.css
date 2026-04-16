@@ -121,30 +121,30 @@ body {
     padding: 10px 20px;
     font-size: 14px;
   }
-  
+
   .chapter-card {
     border-radius: 12px;
   }
-  
+
   .topic-item {
     padding: 10px 12px;
     margin-bottom: 10px;
   }
-  
+
   .quiz-question-card {
     padding: 14px;
     border-radius: 10px;
   }
-  
+
   .option-item {
     padding: 10px 12px;
     margin-top: 8px;
   }
-  
+
   .proof-btn-container {
     padding: 14px;
   }
-  
+
   .check-point {
     width: 24px;
     height: 24px;

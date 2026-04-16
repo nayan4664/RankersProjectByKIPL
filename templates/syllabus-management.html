@@ -221,11 +221,26 @@
                     <div class="mcq-card">
                       <div class="mcq-content">
                         <div class="mcq-question">{{ mcq.question }}</div>
+                        {% if mcq.question_image %}
+                        <div style="margin: 12px 0">
+                          <img
+                            src="{{ mcq.question_image.url }}"
+                            alt="Question image"
+                            style="
+                              max-width: 100%;
+                              max-height: 240px;
+                              border-radius: 10px;
+                              border: 1px solid #e5e7eb;
+                            "
+                          />
+                        </div>
+                        {% endif %}
                         <div class="mcq-options">
                           <div
                             class="mcq-option {% if mcq.correct_answer == 'A' %}correct{% endif %}"
                           >
-                            <span class="option-key">A.</span> {{ mcq.option_a }} {% if mcq.correct_answer == 'A' %}
+                            <span class="option-key">A.</span> {{ mcq.option_a
+                            }} {% if mcq.correct_answer == 'A' %}
                             <span class="correct-badge">Correct</span>
                             {% endif %}
                           </div>
@@ -233,7 +248,8 @@
                           <div
                             class="mcq-option {% if mcq.correct_answer == 'B' %}correct{% endif %}"
                           >
-                            <span class="option-key">B.</span> {{ mcq.option_b }} {% if mcq.correct_answer == 'B' %}
+                            <span class="option-key">B.</span> {{ mcq.option_b
+                            }} {% if mcq.correct_answer == 'B' %}
                             <span class="correct-badge">Correct</span>
                             {% endif %}
                           </div>
@@ -241,7 +257,8 @@
                           <div
                             class="mcq-option {% if mcq.correct_answer == 'C' %}correct{% endif %}"
                           >
-                            <span class="option-key">C.</span> {{ mcq.option_c }} {% if mcq.correct_answer == 'C' %}
+                            <span class="option-key">C.</span> {{ mcq.option_c
+                            }} {% if mcq.correct_answer == 'C' %}
                             <span class="correct-badge">Correct</span>
                             {% endif %}
                           </div>
@@ -263,7 +280,7 @@
                       <div class="mcq-actions">
                         <button
                           class="btn-icon icon-blue"
-                          onclick="openEditMcqModal('{{ mcq.id }}','{{ mcq.question|escapejs }}','{{ mcq.option_a|escapejs }}','{{ mcq.option_b|escapejs }}','{{ mcq.option_c|escapejs }}','{{ mcq.option_d|escapejs }}','{{ mcq.correct_answer }}')"
+                          onclick="openEditMcqModal('{{ mcq.id }}','{{ mcq.question|escapejs }}','{{ mcq.option_a|escapejs }}','{{ mcq.option_b|escapejs }}','{{ mcq.option_c|escapejs }}','{{ mcq.option_d|escapejs }}','{{ mcq.correct_answer }}','{% if mcq.question_image %}{{ mcq.question_image.url|escapejs }}{% endif %}')"
                         >
                           <svg class="icon icon-blue" viewBox="0 0 24 24">
                             <path
@@ -468,7 +485,7 @@
     <!-- ADD MCQ MODAL -->
 
     <div class="modal-overlay" id="addMcqModal">
-      <div class="modal" style="width: 520px">
+      <div class="modal mcq-modal">
         <button class="modal-close" onclick="closeMcqModal()">
           <svg class="icon" viewBox="0 0 24 24">
             <path d="M18 6L6 18M6 6l12 12" />
@@ -476,63 +493,71 @@
         </button>
         <h2 class="modal-title">Add MCQ Questions</h2>
 
-        <form method="POST" action="{% url 'add_mcq' %}">
+        <form
+          method="POST"
+          action="{% url 'add_mcq' %}"
+          enctype="multipart/form-data"
+          id="addMcqForm"
+          class="mcq-form"
+        >
           {% csrf_token %}
           <input type="hidden" name="topic_id" id="mcqTopicId" />
 
           <div class="form-group">
             <label class="form-label">Question</label>
-            <textarea
-              name="question"
-              class="form-input"
-              rows="4"
-              placeholder="Enter your question here..."
-              style="resize: vertical; min-height: 100px"
-              required
-            ></textarea>
+            <div class="question-editor-box mcq-simple-question-box">
+              <textarea
+                name="question"
+                class="form-input question-editor-textarea"
+                id="addMcqQuestion"
+                rows="4"
+                placeholder="Enter your question here..."
+                required
+              ></textarea>
+              <div
+                class="question-image-inline-preview"
+                id="addMcqImagePreview"
+              >
+                <img
+                  id="addMcqImagePreviewTag"
+                  src=""
+                  alt="Question image preview"
+                />
+              </div>
+            </div>
           </div>
 
           <div class="form-group">
             <label class="form-label">Options</label>
-            <div
-              style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px"
-            >
-              <div>
-                <input
-                  name="option_a"
-                  type="text"
-                  class="form-input"
-                  placeholder="First option"
-                  required
-                />
-              </div>
-              <div>
-                <input
-                  name="option_b"
-                  type="text"
-                  class="form-input"
-                  placeholder="Second option"
-                  required
-                />
-              </div>
-              <div>
-                <input
-                  name="option_c"
-                  type="text"
-                  class="form-input"
-                  placeholder="Third option"
-                  required
-                />
-              </div>
-              <div>
-                <input
-                  name="option_d"
-                  type="text"
-                  class="form-input"
-                  placeholder="Fourth option"
-                  value="N/A"
-                />
-              </div>
+            <div class="mcq-simple-options-grid">
+              <input
+                name="option_a"
+                type="text"
+                class="form-input"
+                placeholder="First option"
+                required
+              />
+              <input
+                name="option_b"
+                type="text"
+                class="form-input"
+                placeholder="Second option"
+                required
+              />
+              <input
+                name="option_c"
+                type="text"
+                class="form-input"
+                placeholder="Third option"
+                required
+              />
+              <input
+                name="option_d"
+                type="text"
+                class="form-input"
+                placeholder="Fourth option"
+                value="N/A"
+              />
             </div>
           </div>
 
@@ -549,6 +574,17 @@
               <option value="C">Option C</option>
               <option value="D">Option D</option>
             </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Question Image</label>
+            <input
+              type="file"
+              id="addQuestionImage"
+              name="question_image"
+              class="form-input"
+              accept="image/*"
+            />
           </div>
 
           <div class="modal-actions">
@@ -725,36 +761,51 @@
 
     <!-- EDIT MCQ -->
     <div class="modal-overlay" id="editMcqModal">
-      <div class="modal" style="width: 520px">
+      <div class="modal mcq-modal">
         <button class="modal-close" onclick="closeEditMcqModal()">
           &times;
         </button>
         <h2 class="modal-title">Edit MCQ Question</h2>
 
-        <form method="POST" id="editMcqForm">
+        <form
+          method="POST"
+          id="editMcqForm"
+          enctype="multipart/form-data"
+          class="mcq-form"
+        >
           {% csrf_token %}
           <div class="form-group">
             <label class="form-label">Question</label>
-            <textarea
-              name="question"
-              class="form-input"
-              id="editMcqQuestion"
-              rows="4"
-              required
-            ></textarea>
+            <div class="question-editor-box mcq-simple-question-box">
+              <textarea
+                name="question"
+                class="form-input question-editor-textarea"
+                id="editMcqQuestion"
+                rows="4"
+                required
+              ></textarea>
+              <div
+                class="question-image-inline-preview"
+                id="editMcqImagePreview"
+              >
+                <img
+                  id="editMcqImagePreviewTag"
+                  src=""
+                  alt="Question image preview"
+                />
+              </div>
+            </div>
           </div>
 
           <div class="form-group">
             <label class="form-label">Options</label>
-            <div
-              style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px"
-            >
+            <div class="mcq-simple-options-grid">
               <input
                 type="text"
                 name="option_a"
                 class="form-input"
                 id="editOptionA"
-                placeholder="Option A"
+                placeholder="First option"
                 required
               />
               <input
@@ -762,7 +813,7 @@
                 name="option_b"
                 class="form-input"
                 id="editOptionB"
-                placeholder="Option B"
+                placeholder="Second option"
                 required
               />
               <input
@@ -770,7 +821,7 @@
                 name="option_c"
                 class="form-input"
                 id="editOptionC"
-                placeholder="Option C"
+                placeholder="Third option"
                 required
               />
               <input
@@ -778,7 +829,7 @@
                 name="option_d"
                 class="form-input"
                 id="editOptionD"
-                placeholder="Option D"
+                placeholder="Fourth option"
               />
             </div>
           </div>
@@ -797,6 +848,26 @@
               <option value="C">Option C</option>
               <option value="D">Option D</option>
             </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Question Image</label>
+            <input
+              type="file"
+              name="question_image"
+              class="form-input"
+              id="editQuestionImage"
+              accept="image/*"
+            />
+            <label class="mcq-inline-check">
+              <input
+                type="checkbox"
+                name="remove_question_image"
+                value="1"
+                id="removeQuestionImage"
+              />
+              <span>Remove current image</span>
+            </label>
           </div>
 
           <div class="modal-actions">

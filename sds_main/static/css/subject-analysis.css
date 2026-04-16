@@ -247,61 +247,61 @@ body {
     height: auto;
     min-height: 90px;
   }
-  
+
   .summary-card .icon-circle {
     width: 42px;
     height: 42px;
     font-size: 20px;
   }
-  
+
   .summary-card h2 {
     font-size: 24px;
   }
-  
+
   .summary-card .title {
     font-size: 13px;
   }
-  
+
   .summary-card .desc {
     font-size: 11px;
   }
-  
+
   .subject-btn {
     padding: 6px 12px;
     font-size: 13px;
   }
-  
+
   .chapter-card {
     padding: 14px;
   }
-  
+
   .chapter-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
   }
-  
+
   .arrow-btn {
     position: absolute;
     right: 10px;
     top: 10px;
   }
-  
+
   .chapter-title {
     font-size: 14px;
     padding-right: 40px;
   }
-  
+
   .topic-row {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
   }
-  
+
   .topic-content {
     width: 100%;
   }
-  
+
   .badge-mastered {
     font-size: 11px;
     padding: 3px 10px;

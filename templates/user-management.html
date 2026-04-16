@@ -29,8 +29,7 @@
         <div>
           <h3 class="fw-bold">User Management</h3>
           <p class="text-muted">
-            {{ total_students }} Students · {{ total_teachers }}
-            Teachers/Admins
+            {{ total_students }} Students · {{ total_teachers }} Teachers/Admins
           </p>
         </div>
 
@@ -120,30 +119,44 @@
           <ul class="pagination justify-content-center pagination-sm">
             {% if students_page.has_previous %}
             <li class="page-item">
-              <a class="page-link" href="?student_page={{ students_page.previous_page_number }}" aria-label="Previous">
+              <a
+                class="page-link"
+                href="?student_page={{ students_page.previous_page_number }}"
+                aria-label="Previous"
+              >
                 <span aria-hidden="true">&laquo;</span>
               </a>
             </li>
             {% else %}
-            <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
-            {% endif %}
-
-            {% for num in students_page.paginator.page_range %}
-              {% if students_page.number == num %}
-              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-              {% elif num > students_page.number|add:'-3' and num < students_page.number|add:'3' %}
-              <li class="page-item"><a class="page-link" href="?student_page={{ num }}">{{ num }}</a></li>
-              {% endif %}
-            {% endfor %}
-
+            <li class="page-item disabled">
+              <span class="page-link">&laquo;</span>
+            </li>
+            {% endif %} 
+            {% for num in students_page.paginator.page_range %} 
+            {% if students_page.number == num %}
+            <li class="page-item active">
+              <span class="page-link">{{ num }}</span>
+            </li>
+           {% elif num > students_page.number|add:'-3' and num < students_page.number|add:'3' %}
+            <li class="page-item">
+              <a class="page-link" href="?student_page={{ num }}">{{ num }}</a>
+            </li>
+            {% endif %} 
+            {% endfor %} 
             {% if students_page.has_next %}
             <li class="page-item">
-              <a class="page-link" href="?student_page={{ students_page.next_page_number }}" aria-label="Next">
+              <a
+                class="page-link"
+                href="?student_page={{ students_page.next_page_number }}"
+                aria-label="Next"
+              >
                 <span aria-hidden="true">&raquo;</span>
               </a>
             </li>
             {% else %}
-            <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+            <li class="page-item disabled">
+              <span class="page-link">&raquo;</span>
+            </li>
             {% endif %}
           </ul>
         </nav>
@@ -235,30 +248,44 @@
           <ul class="pagination justify-content-center pagination-sm">
             {% if teachers_page.has_previous %}
             <li class="page-item">
-              <a class="page-link" href="?teacher_page={{ teachers_page.previous_page_number }}" aria-label="Previous">
+              <a
+                class="page-link"
+                href="?teacher_page={{ teachers_page.previous_page_number }}"
+                aria-label="Previous"
+              >
                 <span aria-hidden="true">&laquo;</span>
               </a>
             </li>
             {% else %}
-            <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
-            {% endif %}
-
-            {% for num in teachers_page.paginator.page_range %}
-              {% if teachers_page.number == num %}
-              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-              {% elif num > teachers_page.number|add:'-3' and num < teachers_page.number|add:'3' %}
-              <li class="page-item"><a class="page-link" href="?teacher_page={{ num }}">{{ num }}</a></li>
-              {% endif %}
-            {% endfor %}
-
+            <li class="page-item disabled">
+              <span class="page-link">&laquo;</span>
+            </li>
+            {% endif %} 
+            {% for num in teachers_page.paginator.page_range %} 
+            {% if teachers_page.number == num %}
+            <li class="page-item active">
+              <span class="page-link">{{ num }}</span>
+            </li>
+         {% elif num > students_page.number|add:'-3' and num < students_page.number|add:'3' %}
+            <li class="page-item">
+              <a class="page-link" href="?teacher_page={{ num }}">{{ num }}</a>
+            </li>
+            {% endif %} 
+            {% endfor %} 
             {% if teachers_page.has_next %}
             <li class="page-item">
-              <a class="page-link" href="?teacher_page={{ teachers_page.next_page_number }}" aria-label="Next">
+              <a
+                class="page-link"
+                href="?teacher_page={{ teachers_page.next_page_number }}"
+                aria-label="Next"
+              >
                 <span aria-hidden="true">&raquo;</span>
               </a>
             </li>
             {% else %}
-            <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+            <li class="page-item disabled">
+              <span class="page-link">&raquo;</span>
+            </li>
             {% endif %}
           </ul>
         </nav>
@@ -344,13 +371,24 @@
                 <div class="invalid-feedback" id="contactError"></div>
               </div>
               <div class="col-md-6">
-                <input
-                  class="form-control"
-                  name="password"
-                  type="password"
-                  placeholder="Password"
-                  required
-                />
+                <div class="input-group password-toggle-group">
+                  <input
+                    class="form-control"
+                    name="password"
+                    id="addUserPassword"
+                    type="password"
+                    placeholder="Password"
+                    required
+                  />
+                  <button
+                    class="btn btn-outline-secondary password-toggle"
+                    type="button"
+                    data-target="addUserPassword"
+                    aria-label="Show password"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
               </div>
               <div class="col-md-6">
                 <select class="form-select" name="gender" required>
@@ -446,7 +484,13 @@
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn btn-primary" onclick="validateAndSubmitAddUser()">Save</button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              onclick="validateAndSubmitAddUser()"
+            >
+              Save
+            </button>
             <button
               type="button"
               class="btn btn-secondary"

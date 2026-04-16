@@ -4,7 +4,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="shortcut icon" type="image/png" href="{% static 'img/logo.webp' %}" />
+    <link
+      rel="shortcut icon"
+      type="image/png"
+      href="{% static 'img/logo.webp' %}"
+    />
     <title>Student Registration - SDS</title>
 
     <!-- Bootstrap 5 CSS -->
@@ -24,7 +28,16 @@
     <div class="registration-container">
       <div class="text-center mb-0">
         <div class="header-logo">
-          <img src="{% static 'img/logo.webp' %}" alt="SDS Logo" style="width: 100%; height: 100%; object-fit: contain; border-radius: 10px;" />
+          <img
+            src="{% static 'img/logo.webp' %}"
+            alt="SDS Logo"
+            style="
+              width: 100%;
+              height: 100%;
+              object-fit: contain;
+              border-radius: 10px;
+            "
+          />
         </div>
         <h1 class="h3 fw-bold text-dark mb-2">Create Student Account</h1>
         <p class="text-muted">Complete all steps to register</p>
@@ -134,7 +147,7 @@
                     type="tel"
                     class="form-control"
                     id="phone"
-                    name="phone"    
+                    name="phone"
                     placeholder="1234567890"
                     maxlength="10"
                     required
@@ -454,8 +467,8 @@
                 <label class="form-label"
                   >Password <span class="required">*</span></label
                 >
-                <div class="input-icon">
-                  <i class="bi bi-lock"></i>
+                <div class="input-group password-toggle-group">
+                  <span class="input-group-text"><i class="bi bi-lock"></i></span>
                   <input
                     type="password"
                     class="form-control"
@@ -464,6 +477,14 @@
                     placeholder="Create a strong password"
                     required
                   />
+                  <button
+                    class="btn btn-outline-secondary password-toggle"
+                    type="button"
+                    data-target="password"
+                    aria-label="Show password"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
                 </div>
                 <div class="form-hint">At least 6 characters</div>
                 <div class="invalid-feedback" id="passwordError"></div>
@@ -473,8 +494,10 @@
                 <label class="form-label"
                   >Confirm Password <span class="required">*</span></label
                 >
-                <div class="input-icon">
-                  <i class="bi bi-lock-fill"></i>
+                <div class="input-group password-toggle-group">
+                  <span class="input-group-text"
+                    ><i class="bi bi-lock-fill"></i
+                  ></span>
                   <input
                     type="password"
                     class="form-control"
@@ -483,6 +506,14 @@
                     placeholder="Re-enter your password"
                     required
                   />
+                  <button
+                    class="btn btn-outline-secondary password-toggle"
+                    type="button"
+                    data-target="confirmPassword"
+                    aria-label="Show password"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
                 </div>
                 <div class="invalid-feedback" id="confirmPasswordError"></div>
               </div>
@@ -492,13 +523,20 @@
           <div class="nav-buttons">
             <a
               href="{% url 'login' %}"
-              type="button"
               class="btn btn-secondary-custom"
-              id="backBtn"
-              onclick="previousStep()"
+              id="backLoginBtn"
             >
               <i class="bi bi-arrow-left me-2"></i>Back to Login
             </a>
+
+            <button
+              type="button"
+              class="btn btn-secondary-custom d-none"
+              id="prevBtn"
+              onclick="previousStep()"
+            >
+              <i class="bi bi-arrow-left me-2"></i>Previous
+            </button>
 
             <button
               type="button"

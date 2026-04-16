@@ -67,9 +67,11 @@ function showSuccessModal(message = "Lecture added successfully!") {
   const modal = new bootstrap.Modal(document.getElementById("successModal"));
   modal.show();
 
-  document.getElementById("successModal").addEventListener("hidden.bs.modal", function () {
-    this.remove();
-  });
+  document
+    .getElementById("successModal")
+    .addEventListener("hidden.bs.modal", function () {
+      this.remove();
+    });
 }
 
 // Toast notification system
@@ -138,13 +140,13 @@ function clearFormFields(...fieldIds) {
 // ADD SUBJECT
 // ================================================
 async function addSubject() {
-  const name  = document.getElementById("subjectName").value.trim();
+  const name = document.getElementById("subjectName").value.trim();
   const grade = document.getElementById("classSelect").value;
   const board = document.getElementById("boardSelect").value;
 
-  const isNameValid  = validateField("subjectName",  "subjectNameError");
-  const isGradeValid = validateField("classSelect",  "classSelectError");
-  const isBoardValid = validateField("boardSelect",  "boardSelectError");
+  const isNameValid = validateField("subjectName", "subjectNameError");
+  const isGradeValid = validateField("classSelect", "classSelectError");
+  const isBoardValid = validateField("boardSelect", "boardSelectError");
 
   if (!isNameValid || !isGradeValid || !isBoardValid) {
     showToast("Please fill in all required fields", "error");
@@ -157,7 +159,10 @@ async function addSubject() {
       s.grade === grade &&
       s.board === board,
   );
-  if (exists) { showToast("This subject already exists!", "error"); return; }
+  if (exists) {
+    showToast("This subject already exists!", "error");
+    return;
+  }
 
   try {
     const response = await fetch("/bridgecourse/api/subjects/add/", {
@@ -171,7 +176,9 @@ async function addSubject() {
       subjects.push({ id: result.id, name, grade, board, lectures: [] });
       renderSubjects();
       populateSubjects();
-      bootstrap.Modal.getInstance(document.getElementById("addSubjectModal")).hide();
+      bootstrap.Modal.getInstance(
+        document.getElementById("addSubjectModal"),
+      ).hide();
       clearFormFields("subjectName", "classSelect", "boardSelect");
       showToast(`Subject "${name}" added successfully!`, "success");
     } else {
@@ -209,15 +216,17 @@ async function addLecture() {
   let isValid = true;
 
   const subject = document.getElementById("lectureSubject");
-  const day     = document.getElementById("lectureDay");
-  const number  = document.getElementById("lectureNumber");
-  const topic   = document.getElementById("lectureTopic");
-  const video   = document.getElementById("lectureVideo");
-  const notes   = document.getElementById("lectureNotes");
+  const day = document.getElementById("lectureDay");
+  const number = document.getElementById("lectureNumber");
+  const topic = document.getElementById("lectureTopic");
+  const video = document.getElementById("lectureVideo");
+  const notes = document.getElementById("lectureNotes");
 
   // ── RESET all errors ──────────────────────────
   document
-    .querySelectorAll("#addLectureModal .form-control, #addLectureModal .form-select")
+    .querySelectorAll(
+      "#addLectureModal .form-control, #addLectureModal .form-select",
+    )
     .forEach((el) => el.classList.remove("is-invalid"));
   document
     .querySelectorAll("#addLectureModal .invalid-feedback")
@@ -234,12 +243,14 @@ async function addLecture() {
   const dayRegex = /^[0-9]+$/;
   if (day.value.trim() === "") {
     day.classList.add("is-invalid");
-    document.getElementById("lectureDayError").innerText = "Lecture day is required";
+    document.getElementById("lectureDayError").innerText =
+      "Lecture day is required";
     document.getElementById("lectureDayError").style.display = "block";
     isValid = false;
   } else if (!dayRegex.test(day.value.trim())) {
     day.classList.add("is-invalid");
-    document.getElementById("lectureDayError").innerText = "Only digits allowed (e.g., 1, 2, 3)";
+    document.getElementById("lectureDayError").innerText =
+      "Only digits allowed (e.g., 1, 2, 3)";
     document.getElementById("lectureDayError").style.display = "block";
     isValid = false;
   }
@@ -248,12 +259,14 @@ async function addLecture() {
   const numberRegex = /^[a-zA-Z0-9]+$/;
   if (number.value.trim() === "") {
     number.classList.add("is-invalid");
-    document.getElementById("lectureNumberError").innerText = "Lecture number is required";
+    document.getElementById("lectureNumberError").innerText =
+      "Lecture number is required";
     document.getElementById("lectureNumberError").style.display = "block";
     isValid = false;
   } else if (!numberRegex.test(number.value.trim())) {
     number.classList.add("is-invalid");
-    document.getElementById("lectureNumberError").innerText = "Only letters and digits allowed (e.g., L1, L2)";
+    document.getElementById("lectureNumberError").innerText =
+      "Only letters and digits allowed (e.g., L1, L2)";
     document.getElementById("lectureNumberError").style.display = "block";
     isValid = false;
   }
@@ -262,12 +275,14 @@ async function addLecture() {
   const topicRegex = /^[a-zA-Z0-9\s]+$/;
   if (topic.value.trim() === "") {
     topic.classList.add("is-invalid");
-    document.getElementById("lectureTopicError").innerText = "Topic name is required";
+    document.getElementById("lectureTopicError").innerText =
+      "Topic name is required";
     document.getElementById("lectureTopicError").style.display = "block";
     isValid = false;
   } else if (!topicRegex.test(topic.value.trim())) {
     topic.classList.add("is-invalid");
-    document.getElementById("lectureTopicError").innerText = "Special characters are not allowed";
+    document.getElementById("lectureTopicError").innerText =
+      "Special characters are not allowed";
     document.getElementById("lectureTopicError").style.display = "block";
     isValid = false;
   }
@@ -276,12 +291,14 @@ async function addLecture() {
   const urlPattern = /^(https?:\/\/)/i;
   if (video.value.trim() === "") {
     video.classList.add("is-invalid");
-    document.getElementById("lectureVideoError").innerText = "Video link is required";
+    document.getElementById("lectureVideoError").innerText =
+      "Video link is required";
     document.getElementById("lectureVideoError").style.display = "block";
     isValid = false;
   } else if (!urlPattern.test(video.value.trim())) {
     video.classList.add("is-invalid");
-    document.getElementById("lectureVideoError").innerText = "Enter a valid URL (http/https)";
+    document.getElementById("lectureVideoError").innerText =
+      "Enter a valid URL (http/https)";
     document.getElementById("lectureVideoError").style.display = "block";
     isValid = false;
   }
@@ -289,19 +306,22 @@ async function addLecture() {
   // ── NOTES FILE ────────────────────────────────
   if (!notes.files.length) {
     notes.classList.add("is-invalid");
-    document.getElementById("lectureNotesError").innerText = "Please upload a PDF file";
+    document.getElementById("lectureNotesError").innerText =
+      "Please upload a PDF file";
     document.getElementById("lectureNotesError").style.display = "block";
     isValid = false;
   } else {
     const file = notes.files[0];
     if (file.type !== "application/pdf") {
       notes.classList.add("is-invalid");
-      document.getElementById("lectureNotesError").innerText = "Only PDF files are allowed";
+      document.getElementById("lectureNotesError").innerText =
+        "Only PDF files are allowed";
       document.getElementById("lectureNotesError").style.display = "block";
       isValid = false;
     } else if (file.size > 2 * 1024 * 1024) {
       notes.classList.add("is-invalid");
-      document.getElementById("lectureNotesError").innerText = "File size must be under 2MB";
+      document.getElementById("lectureNotesError").innerText =
+        "File size must be under 2MB";
       document.getElementById("lectureNotesError").style.display = "block";
       isValid = false;
     }
@@ -313,16 +333,16 @@ async function addLecture() {
   }
 
   // ── API CALL ──────────────────────────────────
-  const subjectIndex    = subject.value;
+  const subjectIndex = subject.value;
   const selectedSubject = subjects[parseInt(subjectIndex)];
 
   const formData = new FormData();
-  formData.append("subject_id",     selectedSubject.id);
-  formData.append("day_number",     day.value.trim());
-  formData.append("topic_name",     topic.value.trim());
+  formData.append("subject_id", selectedSubject.id);
+  formData.append("day_number", day.value.trim());
+  formData.append("topic_name", topic.value.trim());
   formData.append("lecture_number", number.value.trim());
-  formData.append("video_url",      video.value.trim());
-  formData.append("notes_file",     notes.files[0]);
+  formData.append("video_url", video.value.trim());
+  formData.append("notes_file", notes.files[0]);
 
   try {
     const response = await fetch("/bridgecourse/api/lectures/add/", {
@@ -354,14 +374,14 @@ async function addLecture() {
         .forEach((el) => (el.value = ""));
 
       // Show success modal after the add modal finishes hiding
-      document.getElementById("addLectureModal").addEventListener(
-        "hidden.bs.modal",
-        function onHide() {
-          showSuccessModal(`Lecture "${topic.value.trim() || result.topic_name || "Lecture"}" added successfully! 🎉`);
+      document
+        .getElementById("addLectureModal")
+        .addEventListener("hidden.bs.modal", function onHide() {
+          showSuccessModal(
+            `Lecture "${topic.value.trim() || result.topic_name || "Lecture"}" added successfully! 🎉`,
+          );
           this.removeEventListener("hidden.bs.modal", onHide);
-        },
-      );
-
+        });
     } else {
       showToast("Failed to add lecture", "error");
     }
@@ -383,7 +403,9 @@ async function deleteSubject(index) {
   ) {
     try {
       if (subject.id) {
-        await fetch(`/bridgecourse/api/subjects/delete/${subject.id}/`, { method: "DELETE" });
+        await fetch(`/bridgecourse/api/subjects/delete/${subject.id}/`, {
+          method: "DELETE",
+        });
       }
       subjects.splice(index, 1);
       renderSubjects();
@@ -402,14 +424,15 @@ async function deleteSubject(index) {
 function editLecture(subjectIndex, lectureIndex) {
   const lecture = subjects[subjectIndex].lectures[lectureIndex];
 
-  document.getElementById("editSubjectIndex").value  = subjectIndex;
-  document.getElementById("editLectureIndex").value  = lectureIndex;
-  document.getElementById("editLectureId").value     = lecture.id;
-  document.getElementById("editLectureDay").value    = lecture.day           || "";
-  document.getElementById("editLectureNumber").value = lecture.lectureNumber || "";
-  document.getElementById("editLectureTopic").value  = lecture.topic         || "";
-  document.getElementById("editLectureVideo").value  = lecture.videoLink     || "";
-  document.getElementById("editLectureNotes").value  = "";
+  document.getElementById("editSubjectIndex").value = subjectIndex;
+  document.getElementById("editLectureIndex").value = lectureIndex;
+  document.getElementById("editLectureId").value = lecture.id;
+  document.getElementById("editLectureDay").value = lecture.day || "";
+  document.getElementById("editLectureNumber").value =
+    lecture.lectureNumber || "";
+  document.getElementById("editLectureTopic").value = lecture.topic || "";
+  document.getElementById("editLectureVideo").value = lecture.videoLink || "";
+  document.getElementById("editLectureNotes").value = "";
 
   clearFormFields("editLectureDay", "editLectureTopic");
   new bootstrap.Modal(document.getElementById("editLectureModal")).show();
@@ -419,18 +442,24 @@ function editLecture(subjectIndex, lectureIndex) {
 // UPDATE LECTURE
 // ================================================
 async function updateLecture() {
-  const subjectIndex  = document.getElementById("editSubjectIndex").value;
-  const lectureIndex  = document.getElementById("editLectureIndex").value;
-  const lectureId     = document.getElementById("editLectureId").value;
+  const subjectIndex = document.getElementById("editSubjectIndex").value;
+  const lectureIndex = document.getElementById("editLectureIndex").value;
+  const lectureId = document.getElementById("editLectureId").value;
 
-  const day           = document.getElementById("editLectureDay").value.trim();
-  const lectureNumber = document.getElementById("editLectureNumber").value.trim();
-  const topic         = document.getElementById("editLectureTopic").value.trim();
-  const videoLink     = document.getElementById("editLectureVideo").value.trim();
-  const notesFile     = document.getElementById("editLectureNotes").files[0] || null;
+  const day = document.getElementById("editLectureDay").value.trim();
+  const lectureNumber = document
+    .getElementById("editLectureNumber")
+    .value.trim();
+  const topic = document.getElementById("editLectureTopic").value.trim();
+  const videoLink = document.getElementById("editLectureVideo").value.trim();
+  const notesFile =
+    document.getElementById("editLectureNotes").files[0] || null;
 
-  const isDayValid   = validateField("editLectureDay",   "editLectureDayError");
-  const isTopicValid = validateField("editLectureTopic", "editLectureTopicError");
+  const isDayValid = validateField("editLectureDay", "editLectureDayError");
+  const isTopicValid = validateField(
+    "editLectureTopic",
+    "editLectureTopicError",
+  );
 
   if (!isDayValid || !isTopicValid) {
     showToast("Please fill in all required fields", "error");
@@ -444,11 +473,11 @@ async function updateLecture() {
 
   try {
     const formData = new FormData();
-    formData.append("lecture_id",     lectureId);
-    formData.append("day_number",     day);
-    formData.append("topic_name",     topic);
+    formData.append("lecture_id", lectureId);
+    formData.append("day_number", day);
+    formData.append("topic_name", topic);
     formData.append("lecture_number", lectureNumber);
-    formData.append("video_url",      videoLink);
+    formData.append("video_url", videoLink);
     if (notesFile) formData.append("notes_file", notesFile);
 
     const response = await fetch("/bridgecourse/api/lectures/update/", {
@@ -468,10 +497,15 @@ async function updateLecture() {
       };
 
       renderSubjects();
-      bootstrap.Modal.getInstance(document.getElementById("editLectureModal")).hide();
+      bootstrap.Modal.getInstance(
+        document.getElementById("editLectureModal"),
+      ).hide();
       showToast(`Lecture "${topic}" updated successfully!`, "success");
     } else {
-      showToast("Failed to update lecture: " + (result.error || "Unknown error"), "error");
+      showToast(
+        "Failed to update lecture: " + (result.error || "Unknown error"),
+        "error",
+      );
     }
   } catch (error) {
     console.error("Error updating lecture:", error);
@@ -486,10 +520,14 @@ async function deleteLecture(subjectIndex, lectureIndex) {
   const subject = subjects[subjectIndex];
   const lecture = subject.lectures[lectureIndex];
 
-  if (confirm(`Are you sure you want to delete the lecture "${lecture.topic}"?`)) {
+  if (
+    confirm(`Are you sure you want to delete the lecture "${lecture.topic}"?`)
+  ) {
     try {
       if (lecture.id) {
-        await fetch(`/bridgecourse/api/lectures/delete/${lecture.id}/`, { method: "DELETE" });
+        await fetch(`/bridgecourse/api/lectures/delete/${lecture.id}/`, {
+          method: "DELETE",
+        });
       }
       subject.lectures.splice(lectureIndex, 1);
       renderSubjects();
@@ -510,15 +548,17 @@ function openVideoModal(videoUrl) {
   window.open(videoUrl, "_blank");
 }
 
-document.getElementById("videoModal")?.addEventListener("hidden.bs.modal", function () {
-  document.getElementById("videoFrame").src = "";
-});
+document
+  .getElementById("videoModal")
+  ?.addEventListener("hidden.bs.modal", function () {
+    document.getElementById("videoFrame").src = "";
+  });
 
 // ================================================
 // RENDER SUBJECTS
 // ================================================
 function renderSubjects() {
-  const container  = document.getElementById("subjectContainer");
+  const container = document.getElementById("subjectContainer");
   const emptyState = document.getElementById("emptyState");
 
   if (subjects.length === 0) {
@@ -538,7 +578,7 @@ function renderSubjects() {
       lectureHTML += `
         <div class="lecture-list" style="animation-delay:${lectureIndex * 0.1}s">
           <div class="lecture-badges">
-            ${l.day           ? `<span class="lecture-badge">${l.day}</span>` : ""}
+            ${l.day ? `<span class="lecture-badge">${l.day}</span>` : ""}
             ${l.lectureNumber ? `<span class="lecture-badge lecture-number">${l.lectureNumber}</span>` : ""}
           </div>
           <span class="lecture-topic">${l.topic}</span>
@@ -617,13 +657,29 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // Reset forms on modal close
-  document.getElementById("addSubjectModal").addEventListener("hidden.bs.modal", () =>
-    clearFormFields("subjectName", "classSelect", "boardSelect"),
-  );
-  document.getElementById("addLectureModal").addEventListener("hidden.bs.modal", () =>
-    clearFormFields("lectureDay", "lectureTopic", "lectureNumber", "lectureVideo"),
-  );
-  document.getElementById("editLectureModal").addEventListener("hidden.bs.modal", () =>
-    clearFormFields("editLectureDay", "editLectureTopic", "editLectureNumber", "editLectureVideo"),
-  );
+  document
+    .getElementById("addSubjectModal")
+    .addEventListener("hidden.bs.modal", () =>
+      clearFormFields("subjectName", "classSelect", "boardSelect"),
+    );
+  document
+    .getElementById("addLectureModal")
+    .addEventListener("hidden.bs.modal", () =>
+      clearFormFields(
+        "lectureDay",
+        "lectureTopic",
+        "lectureNumber",
+        "lectureVideo",
+      ),
+    );
+  document
+    .getElementById("editLectureModal")
+    .addEventListener("hidden.bs.modal", () =>
+      clearFormFields(
+        "editLectureDay",
+        "editLectureTopic",
+        "editLectureNumber",
+        "editLectureVideo",
+      ),
+    );
 });

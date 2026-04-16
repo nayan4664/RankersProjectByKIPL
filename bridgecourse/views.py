@@ -11,7 +11,12 @@ import re
 logger = logging.getLogger(__name__)
 
 
-# Create your views here.
+def _is_valid_person_name(name: str) -> bool:
+    cleaned = (name or "").strip()
+    return bool(cleaned) and bool(re.fullmatch(r"^[A-Za-z ]+$", cleaned))
+
+
+
 
 def bridgecourse_management(request):
     return render(request, "bridgecourse-management.html")
@@ -55,8 +60,8 @@ def bridge_course_send_otp(request):
         return JsonResponse({'success': False, 'error': 'Please enter your name'}, status=400)
     if not mobile:
         return JsonResponse({'success': False, 'error': 'Please enter your mobile number'}, status=400)
-    if not re.match(r'^[A-Za-z\s]+$', name):
-        return JsonResponse({'success': False, 'error': 'Please enter a valid name (letters only)'}, status=400)
+    if not _is_valid_person_name(name):
+        return JsonResponse({'success': False, 'error': 'Please enter a valid name (letters and spaces only)'}, status=400)
     if not re.match(r'^[0-9]{10}$', mobile):
         return JsonResponse({'success': False, 'error': 'Please enter a valid 10-digit mobile number'}, status=400)
     from bridgecourse.services import otp_service
@@ -151,7 +156,7 @@ def bridge_course_check_user(request):
     
     from bridgecourse.models import BridgeCourseOTP
     
-    # Find verified user with this mobile number
+   
     verified_otp = BridgeCourseOTP.objects.filter(
         phone_number=mobile,
         is_verified=True
@@ -160,7 +165,7 @@ def bridge_course_check_user(request):
     if not verified_otp:
         return JsonResponse({'success': False, 'error': 'No registered user found with this mobile number. Please register first.'}, status=400)
     
-    # Return user data
+   
     user_data = {
         'name': verified_otp.name,
         'phone_number': verified_otp.phone_number,
@@ -192,7 +197,7 @@ def bridge_course_login_send_otp(request):
     from bridgecourse.models import BridgeCourseOTP
     from bridgecourse.services import otp_service
     
-    # Check if user exists and is verified
+    
     verified_otp = BridgeCourseOTP.objects.filter(
         phone_number=mobile,
         is_verified=True
@@ -201,12 +206,12 @@ def bridge_course_login_send_otp(request):
     if not verified_otp:
         return JsonResponse({'success': False, 'error': 'No registered user found with this mobile number. Please register first.'}, status=400)
     
-    # Get user name from verified record
+   
     name = verified_otp.name
     grade = verified_otp.grade
     board = verified_otp.board
     
-    # Send OTP for login
+   
     success, message = otp_service.send_otp(mobile, name, grade, board)
     
     if success:
@@ -220,7 +225,7 @@ def bridge_course_login_send_otp(request):
 @csrf_protect
 @require_POST
 def bridge_course_login_verify_otp(request):
-    """Verify OTP for login - only for registered users"""
+   
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
@@ -239,7 +244,7 @@ def bridge_course_login_verify_otp(request):
     from bridgecourse.models import BridgeCourseOTP
     from bridgecourse.services import otp_service
     
-    # Get the verified user's data
+  
     verified_otp = BridgeCourseOTP.objects.filter(
         phone_number=mobile,
         is_verified=True
@@ -252,7 +257,7 @@ def bridge_course_login_verify_otp(request):
     success, message, user_data = otp_service.verify_otp(mobile, otp)
     
     if success and user_data:
-        # Set session for authenticated user
+       
         request.session['bridge_course_authenticated'] = True
         request.session['bridge_course_name'] = verified_otp.name
         request.session['bridge_course_phone'] = verified_otp.phone_number

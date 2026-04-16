@@ -131,6 +131,13 @@ class ScholarshipTestAttempt(models.Model):
         on_delete=models.CASCADE,
         related_name='test_attempts'
     )
+    test = models.ForeignKey(
+        'ScholarshipTest',
+        on_delete=models.SET_NULL,
+        related_name='attempts',
+        null=True,
+        blank=True
+    )
     score = models.IntegerField(default=0, help_text="Number of correct answers")
     scholarship_percentage = models.IntegerField(default=0, help_text="Scholarship percentage awarded")
     test_started_at = models.DateTimeField(auto_now_add=True)
@@ -149,13 +156,13 @@ class ScholarshipTestAttempt(models.Model):
 
 
 class ScholarshipStudentAnswer(models.Model):
-   
+    
     attempt = models.ForeignKey(
         ScholarshipTestAttempt,
         on_delete=models.CASCADE,
         related_name='answers'
     )
-    question = models.ForeignKey(
+    question = models.ForeignKey(  
         ScholarshipQuestion,
         on_delete=models.CASCADE,
         related_name='student_answers'
@@ -169,3 +176,194 @@ class ScholarshipStudentAnswer(models.Model):
 
     def __str__(self):
         return f"Answer for Q{self.question.id} - {self.selected_option} - {'Correct' if self.is_correct else 'Incorrect'}"
+
+
+class ScholarshipTestFolder(models.Model):
+    name = models.CharField(max_length=100)
+    tags = models.CharField(max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class ScholarshipTest(models.Model):
+    name = models.CharField(max_length=100)
+    date = models.DateField(auto_now_add=True)
+    duration_hours = models.IntegerField(default=1)
+    duration_minutes = models.IntegerField(default=0)
+    folder = models.ForeignKey(
+        ScholarshipTestFolder,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='tests'
+    )
+    tags = models.CharField(max_length=200, blank=True, default="")
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ('draft', 'Draft'),
+            ('published', 'Published'),
+        ],
+        default='draft'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.name
+
+    def get_duration_display(self):
+        hours = self.duration_hours
+        minutes = self.duration_minutes
+        if hours > 0 and minutes > 0:
+            return f"{hours} hr {minutes} min"
+        elif hours > 0:
+            return f"{hours} hr"
+        else:
+            return f"{minutes} min"
+
+
+class ScholarshipTestConfig(models.Model):
+    test = models.OneToOneField(
+        ScholarshipTest,
+        on_delete=models.CASCADE,
+        related_name='config'
+    )
+    instructions = models.TextField(blank=True, default="")
+    default_pos_marks = models.IntegerField(default=2)
+    default_neg_marks = models.IntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Config for {self.test.name}"
+
+
+class ScholarshipTestSection(models.Model):
+    test = models.ForeignKey(
+        ScholarshipTest,
+        on_delete=models.CASCADE,
+        related_name='sections'
+    )
+    name = models.CharField(max_length=100)
+    order = models.IntegerField(default=0)
+    allow_switching = models.BooleanField(default=True)
+    instructions = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order', 'id']
+        unique_together = ['test', 'name']
+
+    def __str__(self):
+        return f"{self.name} ({self.test.name})"
+
+
+class ScholarshipTestQuestion(models.Model):
+    QUESTION_TYPES = [
+        ('mcq', 'Multiple Choice'),
+        ('tf', 'True/False'),
+        ('fitb', 'Fill In The Blanks'),
+        ('int', 'Integer Type'),
+        ('comp', 'Comprehension'),
+    ]
+
+    DIFFICULTY_LEVELS = [
+        ('Easy', 'Easy'),
+        ('Medium', 'Medium'),
+        ('Hard', 'Hard'),
+    ]
+
+    section = models.ForeignKey(
+        ScholarshipTestSection,
+        on_delete=models.CASCADE,
+        related_name='questions'
+    )
+    question_type = models.CharField(max_length=10, choices=QUESTION_TYPES)
+    question_text = models.TextField()
+    passage = models.TextField(blank=True, default="")
+    difficulty = models.CharField(max_length=10, choices=DIFFICULTY_LEVELS, default='Medium')
+    pos_marks = models.IntegerField(default=2)
+    neg_marks = models.IntegerField(default=1)
+    neg_unattempted = models.IntegerField(default=0)
+    tags = models.CharField(max_length=200, blank=True, default="")
+    order = models.IntegerField(default=0)
+    is_multi_select = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return f"Q{self.id}: {self.question_text[:30]}..."
+
+
+class ScholarshipTestOption(models.Model):
+    question = models.ForeignKey(
+        ScholarshipTestQuestion,
+        on_delete=models.CASCADE,
+        related_name='options'
+    )
+    option_text = models.CharField(max_length=500)
+    is_correct = models.BooleanField(default=False)
+    order = models.IntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return f"Option {self.id}: {self.option_text[:30]}..."
+
+
+class ScholarshipTestAnswer(models.Model):
+
+    question = models.ForeignKey(
+        ScholarshipTestQuestion,
+        on_delete=models.CASCADE,
+        related_name='answers'   
+    )
+    correct_answer = models.TextField()
+    is_correct = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ['question']
+        verbose_name_plural = 'Scholarship Test Answers'
+
+    def __str__(self):
+        return f"Answer for Q{self.question_id}: {self.correct_answer[:20]}..."
+
+
+class ScholarshipTestImage(models.Model):
+   
+    test = models.ForeignKey(
+        ScholarshipTest,
+        on_delete=models.CASCADE,
+        related_name='images'
+    )
+    image = models.ImageField(upload_to='scholarship_test_images/')
+    original_filename = models.CharField(max_length=255)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-uploaded_at']
+
+    def __str__(self):
+        return f"Image: {self.original_filename} for {self.test.name}"
+
+    def get_image_url(self):
+       
+        if self.image:
+            return self.image.url
+        return None
+ 

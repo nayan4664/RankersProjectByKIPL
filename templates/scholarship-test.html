@@ -4,7 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Rankers Talent Search Exam - Scholarship Test</title>
+    <title>{{ selected_test_name }} - Scholarship Test</title>
     <link
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
@@ -29,7 +29,7 @@
             <i class="bi bi-mortarboard-fill text-white"></i>
           </div>
           <div>
-            <h5 class="mb-0 fw-bold fs-6">Rankers Talent Search Exam</h5>
+            <h5 class="mb-0 fw-bold fs-6">{{ selected_test_name }}</h5>
             <small class="text-muted d-block" style="font-size: 0.7rem"
               >Scholarship Assessment Test</small
             >
@@ -53,15 +53,21 @@
       <div class="question-panel">
         <div class="glass-panel">
           <div class="question-header">
-            <div class="question-label" id="currentQuestionNum">Question 01 of 20</div>
+            <div class="question-label" id="currentQuestionNum">Question 01 of {{ total_questions }}</div>
             <div class="timer-badge">
-              <span id="timerDisplay">Timer: 20:00</span>
+              <span id="timerDisplay">Timer: --:--</span>
             </div>
           </div>
           <div class="question-body">
-            <h2 class="question-title" id="questionText">
+            <div class="question-context" id="questionContext" hidden>
+              <div class="question-section" id="questionSection"></div>
+              <div class="question-type-chip" id="questionType"></div>
+            </div>
+            <div class="section-instructions" id="sectionInstructions"></div>
+            <div class="question-title question-richtext" id="questionText">
               Loading question...
-            </h2>
+            </div>
+            <div class="answer-input-wrap" id="answerInputWrap"></div>
             <div class="options-grid" id="optionsGrid"></div>
           </div>
           <div class="question-footer">
@@ -146,8 +152,8 @@
         </div>
         <h3 class="modal-title">Incomplete Exam!</h3>
         <p class="modal-message">
-          You have only answered <span id="answeredCount">0</span> out of
-          <span id="totalCount">20</span> questions. Are you sure you want to
+          You have only answered <span id="warningAnsweredCount">0</span> out of
+          <span id="warningTotalCount">{{ total_questions }}</span> questions. Are you sure you want to
           submit?
         </p>
         <div class="modal-buttons">
@@ -176,7 +182,7 @@
         <h3 class="modal-title">Time's Up!</h3>
         <p class="modal-message">
           Your exam has been automatically submitted. You answered
-          <span id="finalCount">0</span> out of 20 questions.
+          <span id="finalCount">0</span> out of {{ total_questions }} questions.
         </p>
         <div class="modal-buttons">
           <button class="modal-btn confirm" onclick="goToSuccess()">
@@ -188,11 +194,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     
+    {{ questions|json_script:"scholarship-questions-data" }}
     <script>
-      // Existing variables (declared at top for accessibility)
-      const questions = {{ questions|safe }};
+      const questions = JSON.parse(document.getElementById('scholarship-questions-data').textContent);
       const totalQuestions = {{ total_questions }};
-      const timeLimit = {{ time_limit }};
       let timeRemaining = {{ time_remaining_seconds }};
       const attemptId = {{ attempt.id }};
 
@@ -201,17 +206,34 @@
       let timerInterval;
       let isSubmitted = false;
 
-      // Initialize test on page load
+      function getQuestionByIndex(index) {
+        return questions[index] || null;
+      }
+
+      function isQuestionAnswered(question) {
+        if (!question) return false;
+        const value = answers[question.id];
+
+        if (Array.isArray(value)) {
+          return value.length > 0;
+        }
+
+        return value != null && String(value).trim() !== '';
+      }
+
+      function getAnsweredCount() {
+        return questions.filter(isQuestionAnswered).length;
+      }
+
       function initializeTest() {
-        // Initialize the test after proctoring is complete
         if (questions && questions.length > 0) {
           loadQuestion(0);
           buildQuestionNavigator();
           startTimer();
-          
+
           const prevBtn = document.querySelector('.btn-prev');
           const nextBtn = document.querySelector('.btn-next');
-          
+
           if (prevBtn) {
             prevBtn.addEventListener('click', function() {
               if (currentQuestionIndex > 0) {
@@ -219,7 +241,7 @@
               }
             });
           }
-          
+
           if (nextBtn) {
             nextBtn.addEventListener('click', function() {
               if (currentQuestionIndex < questions.length - 1) {
@@ -227,7 +249,20 @@
               }
             });
           }
-          
+
+          const submitBtn = document.querySelector('.submit-btn');
+          if (submitBtn) {
+            submitBtn.onclick = function() {
+              if (timeRemaining > 0 || getAnsweredCount() === 0) {
+                showWarningModal();
+              } else {
+                submitTest();
+              }
+            };
+          }
+
+          updateNavigator();
+          updateTimerDisplay();
           updateNavButtons();
         } else {
           document.querySelector('.question-body').innerHTML = '<div class="alert alert-warning">No questions available. Please contact admin.</div>';
@@ -235,60 +270,142 @@
       }
 
       function loadQuestion(index) {
-        if (index < 0 || index >= questions.length) return;
-        
+        const question = getQuestionByIndex(index);
+        if (!question) return;
+
         currentQuestionIndex = index;
-        const q = questions[index];
-        
-        document.getElementById('questionText').textContent = q.question;
-        
+
+        const questionText = document.getElementById('questionText');
+        const questionContext = document.getElementById('questionContext');
+        const questionSection = document.getElementById('questionSection');
+        const questionType = document.getElementById('questionType');
+        const sectionInstructions = document.getElementById('sectionInstructions');
+        const answerInputWrap = document.getElementById('answerInputWrap');
         const optionsGrid = document.getElementById('optionsGrid');
+
+        questionText.innerHTML = question.question_html || '';
+        answerInputWrap.innerHTML = '';
         optionsGrid.innerHTML = '';
-        
-        const options = ['A', 'B', 'C', 'D'];
-        options.forEach(opt => {
-          const optionText = q.options[opt];
-          if (optionText) {
-            const div = document.createElement('label');
-            div.className = 'option-label';
-            div.innerHTML = `
-              <input type="radio" name="exam" class="option-input" value="${opt}" 
-                ${answers[q.id] === opt ? 'checked' : ''} onchange="selectOption('${opt}')">
-              <div class="option-card ${answers[q.id] === opt ? 'selected' : ''}">
-                <span class="option-bullet">${opt}</span>
-                <span class="option-text">${optionText}</span>
-              </div>
-            `;
-            optionsGrid.appendChild(div);
-          }
-        });
-        
-        const questionLabel = document.querySelector('.question-label');
+
+        if (question.section_name || question.type) {
+          questionContext.hidden = false;
+          questionSection.textContent = question.section_name || 'Scholarship Test';
+          questionType.textContent = getTypeLabel(question);
+        } else {
+          questionContext.hidden = true;
+        }
+
+        sectionInstructions.innerHTML = question.section_instructions || '';
+        sectionInstructions.style.display = question.section_instructions ? 'block' : 'none';
+
+        renderQuestionInput(question, answerInputWrap, optionsGrid);
+
+        const questionLabel = document.getElementById('currentQuestionNum');
         if (questionLabel) {
           questionLabel.textContent = `Question ${String(index + 1).padStart(2, '0')} of ${totalQuestions}`;
         }
-        
+
         updateNavigator();
       }
 
-      function selectOption(option) {
-        const q = questions[currentQuestionIndex];
-        answers[q.id] = option;
+      function getTypeLabel(question) {
+        const labels = {
+          mcq: question.multi_select ? 'Multiple Select' : 'Multiple Choice',
+          tf: 'True / False',
+          fitb: 'Fill in the Blank',
+          int: 'Integer Type'
+        };
+        return labels[question.type] || 'Question';
+      }
+
+      function renderQuestionInput(question, answerInputWrap, optionsGrid) {
+        if (question.type === 'fitb' || question.type === 'int') {
+          const value = answers[question.id] || '';
+          answerInputWrap.innerHTML = `
+            <input
+              type="${question.type === 'int' ? 'number' : 'text'}"
+              class="answer-input"
+              id="questionAnswerInput"
+              placeholder="${question.input_placeholder || 'Type your answer'}"
+              value="${escapeHtml(value)}"
+            />
+          `;
+
+          const input = document.getElementById('questionAnswerInput');
+          if (input) {
+            input.addEventListener('input', function(event) {
+              answers[question.id] = event.target.value;
+              updateNavigator();
+            });
+          }
+          return;
+        }
+
+        const selectedValue = answers[question.id];
+        const selectedValues = Array.isArray(selectedValue) ? selectedValue : [];
+        const inputType = question.multi_select ? 'checkbox' : 'radio';
+
+        (question.options || []).forEach(option => {
+          const checked = question.multi_select
+            ? selectedValues.includes(option.value)
+            : selectedValue === option.value;
+
+          const wrapper = document.createElement('label');
+          wrapper.className = 'option-label';
+          wrapper.innerHTML = `
+            <input
+              type="${inputType}"
+              name="question-${question.id}"
+              class="option-input"
+              value="${option.value}"
+              ${checked ? 'checked' : ''}
+            />
+            <div class="option-card ${checked ? 'selected' : ''}">
+              <span class="option-bullet">${option.label}</span>
+              <span class="option-text">${option.text_html || ''}</span>
+            </div>
+          `;
+
+          const input = wrapper.querySelector('input');
+          input.addEventListener('change', function(event) {
+            updateAnswer(question, option.value, event.target.checked);
+          });
+
+          const optionText = wrapper.querySelector('.option-text');
+          if (optionText) {
+            optionText.innerHTML = option.text_html || '';
+          }
+
+          optionsGrid.appendChild(wrapper);
+        });
+      }
+
+      function updateAnswer(question, value, checked) {
+        if (question.multi_select) {
+          const currentValues = Array.isArray(answers[question.id]) ? [...answers[question.id]] : [];
+          const nextValues = checked
+            ? Array.from(new Set(currentValues.concat(value)))
+            : currentValues.filter(function(item) { return item !== value; });
+          answers[question.id] = nextValues;
+        } else {
+          answers[question.id] = value;
+        }
+
         loadQuestion(currentQuestionIndex);
       }
 
       function buildQuestionNavigator() {
         const grid = document.getElementById('questionGrid');
         if (!grid) return;
-        
+
         grid.innerHTML = '';
-        
+
         for (let i = 0; i < totalQuestions; i++) {
           const btn = document.createElement('div');
           btn.className = 'q-btn';
           btn.id = 'qdot-' + i;
           btn.textContent = i + 1;
-          btn.onclick = () => loadQuestion(i);
+          btn.onclick = function() { loadQuestion(i); };
           grid.appendChild(btn);
         }
       }
@@ -296,46 +413,41 @@
       function updateNavigator() {
         for (let i = 0; i < totalQuestions; i++) {
           const dot = document.getElementById('qdot-' + i);
-          if (!dot) continue;
-          
-          const q = questions[i];
-          
+          const question = getQuestionByIndex(i);
+          if (!dot || !question) continue;
+
           dot.classList.remove('answered', 'not-answered', 'current');
-          
-          if (answers[q.id]) {
-            dot.classList.add('answered');
-          } else {
-            dot.classList.add('not-answered');
-          }
-          
+          dot.classList.add(isQuestionAnswered(question) ? 'answered' : 'not-answered');
+
           if (i === currentQuestionIndex) {
             dot.classList.add('current');
           }
         }
-        
-        const answered = Object.keys(answers).length;
+
+        const answered = getAnsweredCount();
         const answeredCountEl = document.getElementById('answeredCount');
         if (answeredCountEl) {
           answeredCountEl.textContent = answered;
         }
+
         const progressFill = document.querySelector('.progress-fill');
         if (progressFill) {
-          progressFill.style.width = (answered / totalQuestions * 100) + '%';
+          progressFill.style.width = totalQuestions ? ((answered / totalQuestions) * 100) + '%' : '0%';
         }
-        
+
         updateNavButtons();
       }
-      
+
       function updateNavButtons() {
         const prevBtn = document.querySelector('.btn-prev');
         const nextBtn = document.querySelector('.btn-next');
-        
+
         if (prevBtn) {
           prevBtn.disabled = currentQuestionIndex === 0;
           prevBtn.style.opacity = currentQuestionIndex === 0 ? '0.5' : '1';
           prevBtn.style.pointerEvents = currentQuestionIndex === 0 ? 'none' : 'auto';
         }
-        
+
         if (nextBtn) {
           nextBtn.disabled = currentQuestionIndex === questions.length - 1;
           nextBtn.style.opacity = currentQuestionIndex === questions.length - 1 ? '0.5' : '1';
@@ -343,18 +455,23 @@
         }
       }
 
+      function updateTimerDisplay() {
+        const minutes = Math.max(0, Math.floor(timeRemaining / 60));
+        const seconds = Math.max(0, timeRemaining % 60);
+        const timerDisplay = document.getElementById('timerDisplay');
+        if (timerDisplay) {
+          timerDisplay.textContent =
+            'Timer: ' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+        }
+      }
+
       function startTimer() {
+        updateTimerDisplay();
+
         timerInterval = setInterval(() => {
           timeRemaining--;
-          
-          const minutes = Math.floor(timeRemaining / 60);
-          const seconds = timeRemaining % 60;
-          const timerDisplay = document.getElementById('timerDisplay');
-          if (timerDisplay) {
-            timerDisplay.textContent = 
-              'Timer: ' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
-          }
-          
+          updateTimerDisplay();
+
           if (timeRemaining <= 0) {
             clearInterval(timerInterval);
             autoSubmit();
@@ -363,47 +480,31 @@
       }
 
       function autoSubmit() {
-        if (!isSubmitted) {
-          isSubmitted = true;
-          const answeredCount = Object.keys(answers).length;
-          const finalCountEl = document.getElementById('finalCount');
-          if (finalCountEl) {
-            finalCountEl.textContent = answeredCount;
-          }
-          const timeUpModal = document.getElementById('timeUpModal');
-          if (timeUpModal) {
-            timeUpModal.classList.add('active');
-          }
-        }
-      }
+        if (isSubmitted) return;
 
-      const submitBtn = document.querySelector('.submit-btn');
-      if (submitBtn) {
-        submitBtn.onclick = () => {
-          const answered = Object.keys(answers).length;
-          if (timeRemaining > 0 || answered === 0) {
-            showWarningModal();
-          } else {
-            submitTest();
-          }
-        };
+        const finalCountEl = document.getElementById('finalCount');
+        if (finalCountEl) {
+          finalCountEl.textContent = getAnsweredCount();
+        }
+
+        submitTest(true);
       }
 
       function showWarningModal() {
-        const answered = Object.keys(answers).length;
-        const answeredCountEl = document.getElementById('answeredCount');
-        const totalCountEl = document.getElementById('totalCount');
+        const answered = getAnsweredCount();
+        const warningAnsweredCountEl = document.getElementById('warningAnsweredCount');
+        const warningTotalCountEl = document.getElementById('warningTotalCount');
         const warningModal = document.getElementById('warningModal');
         const modalTitle = warningModal.querySelector('.modal-title');
         const modalMessage = warningModal.querySelector('.modal-message');
-        
-        if (answeredCountEl) {
-          answeredCountEl.textContent = answered;
+
+        if (warningAnsweredCountEl) {
+          warningAnsweredCountEl.textContent = answered;
         }
-        if (totalCountEl) {
-          totalCountEl.textContent = totalQuestions;
+        if (warningTotalCountEl) {
+          warningTotalCountEl.textContent = totalQuestions;
         }
-        
+
         if (answered === 0) {
           modalTitle.textContent = 'No Questions Attempted!';
           modalMessage.innerHTML = 'You have not attempted any question. Are you sure you want to submit the test?';
@@ -412,9 +513,12 @@
           const seconds = timeRemaining % 60;
           const timeLeft = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
           modalTitle.textContent = 'Time Remaining!';
-          modalMessage.innerHTML = `You still have <strong>${timeLeft}</strong> remaining and have answered <span id="answeredCount">${answered}</span> out of <span id="totalCount">${totalQuestions}</span> questions. Are you sure you want to submit?`;
+          modalMessage.innerHTML = `You still have <strong>${timeLeft}</strong> remaining and have answered <strong>${answered}</strong> out of <strong>${totalQuestions}</strong> questions. Are you sure you want to submit?`;
+        } else {
+          modalTitle.textContent = 'Submit Test?';
+          modalMessage.innerHTML = `You have answered <strong>${answered}</strong> out of <strong>${totalQuestions}</strong> questions. Are you sure you want to submit?`;
         }
-        
+
         if (warningModal) {
           warningModal.classList.add('active');
         }
@@ -432,14 +536,14 @@
         submitTest();
       };
 
-      async function submitTest() {
+      async function submitTest(isAutoSubmit) {
         if (isSubmitted) return;
         isSubmitted = true;
-        
+
         if (timerInterval) {
           clearInterval(timerInterval);
         }
-        
+
         try {
           const response = await fetch('/scholarship/test/' + attemptId + '/submit/', {
             method: 'POST',
@@ -449,19 +553,30 @@
             },
             body: JSON.stringify({ answers: answers })
           });
-          
+
           const data = await response.json();
-          
+
           if (data.success) {
             window.location.href = data.redirect;
           } else {
             alert('Error: ' + data.error);
             isSubmitted = false;
+            if (!timerInterval && timeRemaining > 0) {
+              startTimer();
+            }
           }
         } catch (err) {
           console.error(err);
-          alert('Error submitting test');
+          alert(isAutoSubmit ? 'Auto-submit failed. Please submit again.' : 'Error submitting test');
           isSubmitted = false;
+          if (isAutoSubmit) {
+            const timeUpModal = document.getElementById('timeUpModal');
+            if (timeUpModal) {
+              timeUpModal.classList.add('active');
+            }
+          } else if (!timerInterval && timeRemaining > 0) {
+            startTimer();
+          }
         }
       }
 
@@ -485,7 +600,14 @@
         return cookieValue;
       }
 
-      // Initialize test on page load
+      function escapeHtml(value) {
+        return String(value || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initializeTest);
       } else {

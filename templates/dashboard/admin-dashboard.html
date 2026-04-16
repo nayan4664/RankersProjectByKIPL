@@ -163,16 +163,26 @@
 <!-- SEARCH BAR -->
 <div class="container my-4" style="max-width: 93%">
   <div class="bg-white rounded-4 shadow-sm p-3 mb-3" style="width: 425px">
-    <div class="input-group">
-      <span class="input-group-text bg-white border-end-0">
-        <i class="bi bi-search text-muted"></i>
-      </span>
-      <input
-        type="text"
-        class="form-control border-start-0"
-        placeholder="Search students by name or roll number..."
-      />
-    </div>
+    <form method="get" class="mb-0">
+      <div class="input-group">
+        <span class="input-group-text bg-white border-end-0">
+          <i class="bi bi-search text-muted"></i>
+        </span>
+        <input
+          type="text"
+          id="adminDashboardSearch"
+          name="search"
+          value="{{ search_query }}"
+          class="form-control border-start-0"
+          placeholder="Search students by name or roll number..."
+          autocomplete="off"
+        />
+        <button class="btn btn-outline-primary" type="submit">Filter</button>
+      </div>
+      <div class="form-text" id="adminDashboardSearchHelp">
+        Use letters, numbers, and spaces only.
+      </div>
+    </form>
   </div>
 
   <!-- TABLE -->
@@ -224,7 +234,7 @@
               target="_blank"
               title="Download report"
             >
-              <i class="bi bi-file-text"></i>
+              <i class="bi bi-download"></i>
             </a>
 
             <!-- Delete -->
@@ -264,7 +274,7 @@
     <ul class="pagination justify-content-center">
       {% if students_page.has_previous %}
       <li class="page-item">
-        <a class="page-link" href="?students_page={{ students_page.previous_page_number }}" aria-label="Previous">
+        <a class="page-link" href="?students_page={{ students_page.previous_page_number }}{% if active_search_query %}&search={{ active_search_query|urlencode }}{% endif %}" aria-label="Previous">
           <span aria-hidden="true">&laquo;</span>
         </a>
       </li>
@@ -278,13 +288,13 @@
         {% if students_page.number == num %}
         <li class="page-item active"><span class="page-link">{{ num }}</span></li>
         {% elif num > students_page.number|add:'-3' and num < students_page.number|add:'3' %}
-        <li class="page-item"><a class="page-link" href="?students_page={{ num }}">{{ num }}</a></li>
+        <li class="page-item"><a class="page-link" href="?students_page={{ num }}{% if active_search_query %}&search={{ active_search_query|urlencode }}{% endif %}">{{ num }}</a></li>
         {% endif %}
       {% endfor %}
 
       {% if students_page.has_next %}
       <li class="page-item">
-        <a class="page-link" href="?students_page={{ students_page.next_page_number }}" aria-label="Next">
+        <a class="page-link" href="?students_page={{ students_page.next_page_number }}{% if active_search_query %}&search={{ active_search_query|urlencode }}{% endif %}" aria-label="Next">
           <span aria-hidden="true">&raquo;</span>
         </a>
       </li>
@@ -297,6 +307,17 @@
   </nav>
   {% endif %}
 </div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("adminDashboardSearch");
+    if (!searchInput) return;
+
+    searchInput.addEventListener("input", function () {
+      this.value = this.value.replace(/[^A-Za-z0-9 ]/g, "");
+    });
+  });
+</script>
 
 <!-- LEFT: STUDENTS NEEDING ATTENTION -->
 <div class="container my-4" style="max-width: 93%">

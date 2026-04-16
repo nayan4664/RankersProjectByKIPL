@@ -5,6 +5,7 @@ Provides secure OTP generation, sending, and verification
 
 import random
 import logging
+import re
 from datetime import timedelta
 from django.utils import timezone
 from django.conf import settings
@@ -16,6 +17,11 @@ OTP_LENGTH = 4  # 4-digit OTP
 OTP_EXPIRY_MINUTES = 10  # 10 minutes expiry
 MAX_RESEND_ATTEMPTS = 3  # Maximum resend attempts per hour
 MAX_OTP_REQUESTS_PER_HOUR = 10  # Rate limiting
+
+
+def _is_valid_person_name(name: str) -> bool:
+    cleaned = (name or "").strip()
+    return bool(cleaned) and bool(re.fullmatch(r"[A-Za-z ]+", cleaned))
 
 
 def generate_otp():
@@ -93,10 +99,7 @@ def _msg91_send_otp(phone_10: str, otp_code: str = None):
 
 
 def send_otp(phone_number: str, name: str, grade: str, board: str):
-    """
-    Send OTP to the given phone number for Bridge Course login.
-    Returns (success: bool, message: str)
-    """
+    
     from bridgecourse.models import BridgeCourseOTP
     
     # Normalize phone number (keep last 10 digits)
@@ -111,6 +114,8 @@ def send_otp(phone_number: str, name: str, grade: str, board: str):
     # Validate name
     if not name or len(name.strip()) < 2:
         return False, "Please enter a valid name"
+    if not _is_valid_person_name(name):
+        return False, "Name should contain only letters and spaces"
     
     # Validate grade
     valid_grades = ['8th', '9th', '10th', '11th', '12th']
@@ -154,11 +159,8 @@ def send_otp(phone_number: str, name: str, grade: str, board: str):
         logger.info(f"OTP sent successfully via MSG91 to {phone}")
     except Exception as e:
         logger.warning(f"MSG91 sending failed: {str(e)}. Using mock OTP for development.")
-        # In development, we'll still store the OTP for testing
-    
-    # Store OTP in database (always store for verification)
+      
     try:
-        # If there's a recent unverified OTP, update it instead of creating new
         if recent_otp and not recent_otp.is_verified:
             recent_otp.otp_code = otp_code
             recent_otp.expires_at = expires_at
@@ -186,16 +188,11 @@ def send_otp(phone_number: str, name: str, grade: str, board: str):
     if msg91_success:
         return True, "OTP sent successfully"
     else:
-        # For development/testing only - show OTP in response for testing
-        # In production, this would just say "OTP sent successfully"
         return True, f"OTP for testing: {otp_code}"
 
 
 def verify_otp(phone_number: str, otp_code: str):
-    """
-    Verify the OTP for Bridge Course login.
-    Returns (success: bool, message: str, data: dict)
-    """
+   
     from bridgecourse.models import BridgeCourseOTP
     
     # Normalize phone number
@@ -210,7 +207,7 @@ def verify_otp(phone_number: str, otp_code: str):
     if len(otp_code) != OTP_LENGTH or not otp_code.isdigit():
         return False, "Invalid OTP format", None
     
-    # Get the most recent unverified OTP for this phone
+   
     try:
         otp_record = BridgeCourseOTP.objects.filter(
             phone_number=phone,
@@ -250,9 +247,7 @@ def verify_otp(phone_number: str, otp_code: str):
 
 
 def check_otp_expired(phone_number: str) -> bool:
-    """
-    Check if the most recent OTP for a phone number is expired
-    """
+   
     from bridgecourse.models import BridgeCourseOTP
     
     phone = phone_number.replace('+91', '').replace(' ', '').replace('-', '')

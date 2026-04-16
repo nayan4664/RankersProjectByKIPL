@@ -12,7 +12,7 @@ SECRET_KEY = 'django-insecure-)-#wj42wfm88kx+@@_pc2++83-7f9yls%kw2l+n8kfq6fas6u*
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -67,9 +67,9 @@ WSGI_APPLICATION = 'sds_main.wsgi.application'
 DATABASES = {
    'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'sds_db',
+        'NAME': 'Rankers',
         'USER': 'root',
-        'PASSWORD': '',
+        'PASSWORD': 'Nayan@4664',
         'HOST': 'localhost',
         'PORT': '3306',
     }

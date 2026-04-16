@@ -472,95 +472,95 @@ button:hover {
   body {
     padding: 1rem;
   }
-  
+
   .layout-stack {
     gap: 1rem;
   }
-  
+
   .top-bar {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
     padding: 1rem;
   }
-  
+
   .top-bar h1 {
     font-size: 1.25rem;
   }
-  
+
   .top-bar p {
     font-size: 0.85rem;
   }
-  
+
   .btn-primary {
     width: 100%;
     justify-content: center;
   }
-  
+
   .header {
     padding: 1rem;
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .header h1 {
     font-size: 1.1rem;
   }
-  
+
   th {
     padding: 0.75rem 0.5rem;
     font-size: 0.65rem;
   }
-  
+
   td {
     padding: 0.75rem 0.5rem;
     font-size: 0.8rem;
   }
-  
+
   .actions {
     gap: 0.75rem;
   }
-  
+
   .profile-img {
     width: 2rem;
     height: 2rem;
   }
-  
+
   .badge {
     padding: 0.25rem 0.5rem;
     font-size: 0.7rem;
   }
-  
+
   .modal-content {
     max-width: 100%;
     margin: 0.5rem;
     border-radius: 12px;
   }
-  
+
   .modal-profile-header {
     flex-direction: column;
     align-items: flex-start;
   }
-  
+
   .modal-profile-img {
     width: 4rem;
     height: 4rem;
   }
-  
+
   .modal-name {
     font-size: 1.25rem;
   }
-  
+
   .grid-info {
     grid-template-columns: 1fr;
     gap: 0.75rem;
   }
-  
+
   .col-span-1,
   .col-span-2 {
     grid-column: span 1;
   }
-  
+
   .modal-body {
     padding: 1rem;
   }

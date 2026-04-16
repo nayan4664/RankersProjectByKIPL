@@ -7,6 +7,22 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   toggleFields();
+
+  document.querySelectorAll(".password-toggle").forEach((toggleBtn) => {
+    toggleBtn.addEventListener("click", () => {
+      const input = document.getElementById(toggleBtn.dataset.target);
+      const icon = toggleBtn.querySelector("i");
+      if (!input || !icon) return;
+
+      const showPassword = input.type === "password";
+      input.type = showPassword ? "text" : "password";
+      icon.className = showPassword ? "bi bi-eye-slash" : "bi bi-eye";
+      toggleBtn.setAttribute(
+        "aria-label",
+        showPassword ? "Hide password" : "Show password",
+      );
+    });
+  });
 });
 
 function openAddUserModal() {
@@ -22,19 +38,19 @@ function openAddUserModal() {
     // Clear any error styling
     clearAllAddUserErrors();
     // Remove dynamically created error divs for board/grade
-    const boardError = document.getElementById('boardError');
+    const boardError = document.getElementById("boardError");
     if (boardError && boardError.parentNode) {
       boardError.parentNode.removeChild(boardError);
     }
-    const gradeError = document.getElementById('gradeError');
+    const gradeError = document.getElementById("gradeError");
     if (gradeError && gradeError.parentNode) {
       gradeError.parentNode.removeChild(gradeError);
     }
     // Remove is-invalid class from board/grade selects
     const boardSelect = form.querySelector('[name="board"]');
     const gradeSelect = form.querySelector('[name="grade"]');
-    if (boardSelect) boardSelect.classList.remove('is-invalid');
-    if (gradeSelect) gradeSelect.classList.remove('is-invalid');
+    if (boardSelect) boardSelect.classList.remove("is-invalid");
+    if (gradeSelect) gradeSelect.classList.remove("is-invalid");
   }
 }
 
@@ -45,21 +61,35 @@ function toggleFields() {
 
   const studentFields = document.getElementById("studentFields");
   const teacherFields = document.getElementById("teacherFields");
+  const studentInputs = studentFields.querySelectorAll("input, select, textarea");
+  const teacherInputs = teacherFields.querySelectorAll("input, select, textarea");
 
   if (type === "student") {
     studentFields.style.display = "flex";
     teacherFields.style.display = "none";
+    studentInputs.forEach((input) => {
+      input.disabled = false;
+    });
+    teacherInputs.forEach((input) => {
+      input.disabled = true;
+    });
   } else {
     studentFields.style.display = "none";
     teacherFields.style.display = "flex";
+    studentInputs.forEach((input) => {
+      input.disabled = true;
+    });
+    teacherInputs.forEach((input) => {
+      input.disabled = false;
+    });
   }
 }
 
 function showFieldError(inputId, message) {
   const input = document.getElementById(inputId);
   if (input) {
-    input.classList.add('is-invalid');
-    const errorDiv = document.getElementById(inputId + 'Error');
+    input.classList.add("is-invalid");
+    const errorDiv = document.getElementById(inputId + "Error");
     if (errorDiv) {
       errorDiv.textContent = message;
     }
@@ -69,24 +99,24 @@ function showFieldError(inputId, message) {
 function clearFieldError(inputId) {
   const input = document.getElementById(inputId);
   if (input) {
-    input.classList.remove('is-invalid');
-    const errorDiv = document.getElementById(inputId + 'Error');
+    input.classList.remove("is-invalid");
+    const errorDiv = document.getElementById(inputId + "Error");
     if (errorDiv) {
-      errorDiv.textContent = '';
+      errorDiv.textContent = "";
     }
   }
 }
 
 function clearAllAddUserErrors() {
-  const fields = ['name', 'username', 'email', 'contact'];
-  fields.forEach(fieldId => {
+  const fields = ["name", "username", "email", "contact"];
+  fields.forEach((fieldId) => {
     const input = document.querySelector(`#addUserModal [name="${fieldId}"]`);
     if (input) {
-      input.classList.remove('is-invalid');
+      input.classList.remove("is-invalid");
     }
-    const errorDiv = document.getElementById(fieldId + 'Error');
+    const errorDiv = document.getElementById(fieldId + "Error");
     if (errorDiv) {
-      errorDiv.textContent = '';
+      errorDiv.textContent = "";
     }
   });
 }
@@ -97,147 +127,149 @@ function validateAndSubmitAddUser() {
   const usernameInput = form.querySelector('[name="username"]');
   const emailInput = form.querySelector('[name="email"]');
   const contactInput = form.querySelector('[name="contact"]');
-  
+
   // Get the user type to determine which fields to validate
   const userType = document.getElementById("userTypeSelect").value;
-  
+
   // Clear previous errors
   clearAllAddUserErrors();
-  
+
   let isValid = true;
-  
+
   // Validate name - only alphabets and spaces
   const nameValue = nameInput.value.trim();
   const nameRegex = /^[a-zA-Z\s]+$/;
   if (!nameValue) {
-    nameInput.classList.add('is-invalid');
-    const errorDiv = document.getElementById('nameError');
-    if (errorDiv) errorDiv.textContent = 'Name is required';
+    nameInput.classList.add("is-invalid");
+    const errorDiv = document.getElementById("nameError");
+    if (errorDiv) errorDiv.textContent = "Name is required";
     isValid = false;
   } else if (!nameRegex.test(nameValue)) {
-    nameInput.classList.add('is-invalid');
-    const errorDiv = document.getElementById('nameError');
-    if (errorDiv) errorDiv.textContent = 'Name should only contain alphabets';
+    nameInput.classList.add("is-invalid");
+    const errorDiv = document.getElementById("nameError");
+    if (errorDiv) errorDiv.textContent = "Name should contain only letters and spaces";
     isValid = false;
   }
-  
+
   // Validate username
   const usernameValue = usernameInput.value.trim();
   if (!usernameValue) {
-    usernameInput.classList.add('is-invalid');
-    const errorDiv = document.getElementById('usernameError');
-    if (errorDiv) errorDiv.textContent = 'Username is required';
+    usernameInput.classList.add("is-invalid");
+    const errorDiv = document.getElementById("usernameError");
+    if (errorDiv) errorDiv.textContent = "Username is required";
     isValid = false;
   }
-  
+
   // Validate email
   const emailValue = emailInput.value.trim();
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   if (!emailValue) {
-    emailInput.classList.add('is-invalid');
-    const errorDiv = document.getElementById('emailError');
-    if (errorDiv) errorDiv.textContent = 'Email is required';
+    emailInput.classList.add("is-invalid");
+    const errorDiv = document.getElementById("emailError");
+    if (errorDiv) errorDiv.textContent = "Email is required";
     isValid = false;
   } else if (!emailRegex.test(emailValue)) {
-    emailInput.classList.add('is-invalid');
-    const errorDiv = document.getElementById('emailError');
-    if (errorDiv) errorDiv.textContent = 'Please enter a valid email address';
+    emailInput.classList.add("is-invalid");
+    const errorDiv = document.getElementById("emailError");
+    if (errorDiv) errorDiv.textContent = "Please enter a valid email address";
     isValid = false;
   }
-  
+
   // Validate contact - only 10 digits
   const contactValue = contactInput.value.trim();
   const contactRegex = /^\d{10}$/;
   if (!contactValue) {
-    contactInput.classList.add('is-invalid');
-    const errorDiv = document.getElementById('contactError');
-    if (errorDiv) errorDiv.textContent = 'Contact number is required';
+    contactInput.classList.add("is-invalid");
+    const errorDiv = document.getElementById("contactError");
+    if (errorDiv) errorDiv.textContent = "Contact number is required";
     isValid = false;
   } else if (!contactRegex.test(contactValue)) {
-    contactInput.classList.add('is-invalid');
-    const errorDiv = document.getElementById('contactError');
-    if (errorDiv) errorDiv.textContent = 'Contact must be exactly 10 digits';
+    contactInput.classList.add("is-invalid");
+    const errorDiv = document.getElementById("contactError");
+    if (errorDiv) errorDiv.textContent = "Contact must be exactly 10 digits";
     isValid = false;
   }
-  
+
   // For students, validate board and grade
   if (userType === "student") {
     const boardSelect = form.querySelector('[name="board"]');
     const gradeSelect = form.querySelector('[name="grade"]');
-    const boardErrorId = 'boardError';
-    const gradeErrorId = 'gradeError';
-    
+    const boardErrorId = "boardError";
+    const gradeErrorId = "gradeError";
+
     // Create error divs if they don't exist
     if (boardSelect && !document.getElementById(boardErrorId)) {
-      const errorDiv = document.createElement('div');
+      const errorDiv = document.createElement("div");
       errorDiv.id = boardErrorId;
-      errorDiv.className = 'invalid-feedback';
-      errorDiv.style.display = 'block';
+      errorDiv.className = "invalid-feedback";
+      errorDiv.style.display = "block";
       boardSelect.parentNode.appendChild(errorDiv);
     }
     if (gradeSelect && !document.getElementById(gradeErrorId)) {
-      const errorDiv = document.createElement('div');
+      const errorDiv = document.createElement("div");
       errorDiv.id = gradeErrorId;
-      errorDiv.className = 'invalid-feedback';
-      errorDiv.style.display = 'block';
+      errorDiv.className = "invalid-feedback";
+      errorDiv.style.display = "block";
       gradeSelect.parentNode.appendChild(errorDiv);
     }
-    
+
     if (boardSelect && !boardSelect.value) {
-      boardSelect.classList.add('is-invalid');
+      boardSelect.classList.add("is-invalid");
       const errorDiv = document.getElementById(boardErrorId);
-      if (errorDiv) errorDiv.textContent = 'Board is required';
+      if (errorDiv) errorDiv.textContent = "Board is required";
       isValid = false;
     } else if (boardSelect) {
-      boardSelect.classList.remove('is-invalid');
+      boardSelect.classList.remove("is-invalid");
       const errorDiv = document.getElementById(boardErrorId);
-      if (errorDiv) errorDiv.textContent = '';
+      if (errorDiv) errorDiv.textContent = "";
     }
-    
+
     if (gradeSelect && !gradeSelect.value) {
-      gradeSelect.classList.add('is-invalid');
+      gradeSelect.classList.add("is-invalid");
       const errorDiv = document.getElementById(gradeErrorId);
-      if (errorDiv) errorDiv.textContent = 'Grade is required';
+      if (errorDiv) errorDiv.textContent = "Grade is required";
       isValid = false;
     } else if (gradeSelect) {
-      gradeSelect.classList.remove('is-invalid');
+      gradeSelect.classList.remove("is-invalid");
       const errorDiv = document.getElementById(gradeErrorId);
-      if (errorDiv) errorDiv.textContent = '';
+      if (errorDiv) errorDiv.textContent = "";
     }
   }
-  
+
   if (!isValid) {
     return;
   }
-  
+
   // All validations passed, submit the form
   // Hide modal before submitting to prevent any timing issues
   if (addUserModal) {
     addUserModal.hide();
   }
-  
+
   // All validations passed, submit the form
   form.submit();
 }
 
 // Add direct input filtering for contact field to prevent alphabets
-document.addEventListener('DOMContentLoaded', function() {
-  const contactInputs = document.querySelectorAll('.number-only');
-  contactInputs.forEach(input => {
-    input.addEventListener('input', function() {
+document.addEventListener("DOMContentLoaded", function () {
+  const contactInputs = document.querySelectorAll(".number-only");
+  contactInputs.forEach((input) => {
+    input.addEventListener("input", function () {
       // Remove any non-digit characters
-      this.value = this.value.replace(/\D/g, '');
+      this.value = this.value.replace(/\D/g, "");
       // Limit to 10 digits
       if (this.value.length > 10) {
         this.value = this.value.slice(0, 10);
       }
     });
-    
+
     // Also handle paste event
-    input.addEventListener('paste', function(e) {
+    input.addEventListener("paste", function (e) {
       e.preventDefault();
-      const pastedText = (e.clipboardData || window.clipboardData).getData('text');
-      const filtered = pastedText.replace(/\D/g, '').slice(0, 10);
+      const pastedText = (e.clipboardData || window.clipboardData).getData(
+        "text",
+      );
+      const filtered = pastedText.replace(/\D/g, "").slice(0, 10);
       this.value = filtered;
     });
   });

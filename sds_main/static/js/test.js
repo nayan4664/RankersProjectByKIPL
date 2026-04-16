@@ -272,6 +272,7 @@ window.openQuiz = function (chapterId) {
           (q, i) => `
         <div class="quiz-question-card">
           <p class="fw-bold">Q${i + 1}: ${q.question}</p>
+          ${q.question_image_url ? `<div class="mb-3"><img src="${q.question_image_url}" alt="Question image" style="max-width: 100%; max-height: 280px; border-radius: 12px; border: 1px solid #e5e7eb;" /></div>` : ""}
           ${Object.entries(q.options)
             .map(
               ([key, val]) => `

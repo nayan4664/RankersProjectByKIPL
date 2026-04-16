@@ -33,14 +33,14 @@ def send_scholarship_result_sms_dlt(phone_number: str, student_name: str, score:
     import json
 
     
-    # Normalize phone number - extract only digits
+   
     phone = re.sub(r'\D', '', str(phone_number))
     
-    # Handle country code if present
+   
     if phone.startswith('91') and len(phone) > 10:
         phone = phone[2:]
     
-    # Final validation - must be exactly 10 digits
+   
     if not phone or len(phone) != 10 or not phone.isdigit():
         logger.error(f"Invalid phone number format after normalization: '{phone_number}' -> '{phone}'")
         return False, f"Invalid phone number format: {phone_number}"
@@ -55,7 +55,7 @@ def send_scholarship_result_sms_dlt(phone_number: str, student_name: str, score:
         logger.error("MSG91_AUTH_KEY not configured")
         return False, "SMS service not configured - missing auth key"
     
-    # Validate academy contact - ensure it's 10 digits
+  
     academy_contact = re.sub(r'\D', '', str(academy_contact))
     if len(academy_contact) > 10:
         academy_contact = academy_contact[-10:]
@@ -64,8 +64,7 @@ def send_scholarship_result_sms_dlt(phone_number: str, student_name: str, score:
     logger.info(f"Student: {student_name}, Score: {score}/{total_questions}, Scholarship: {scholarship_percentage}%")
     logger.info(f"Template ID: {template_id}, Academy Contact: {academy_contact}")
     
-    # Build the payload with proper variable formatting for MSG91
-    # Convert all values to strings and handle None/empty values
+   
     var1 = str(student_name) if student_name else ''
     var2 = str(score) if score is not None else ''
     var3 = str(total_questions) if total_questions is not None else ''
@@ -92,7 +91,7 @@ def send_scholarship_result_sms_dlt(phone_number: str, student_name: str, score:
     
     logger.info(f"MSG91 Request Payload: {payload}")
     
-    # Use http.client exactly as user's example
+   
     try:
         conn = http.client.HTTPSConnection("control.msg91.com")
         conn.request("POST", "/api/v5/flow", payload, headers)
@@ -214,35 +213,23 @@ def send_result_notification(phone_number: str, student_name: str, attempt_id: i
 
 def send_success_sms(phone_number: str, var1: str = None, var2: str = None, var3: str = None,
                      var4: str = None, var5: str = None, var6: str = None):
-    """
-    Send success SMS using MSG91 flow API.
-    
-    Template ID: 69b5210880847f675605d7b3
-    
-    Parameters:
-    - phone_number: Recipient mobile number
-    - var1-var6: Template variables
-    
-    Returns:
-    - Tuple of (success: bool, message: str)
-    """
+   
     import http.client
     import re
     import json
     
-    # Normalize phone number - extract only digits
+  
     phone = re.sub(r'\D', '', str(phone_number))
     
-    # Handle country code if present
+   
     if phone.startswith('91') and len(phone) > 10:
         phone = phone[2:]
     
-    # Final validation - must be exactly 10 digits
+   
     if not phone or len(phone) != 10 or not phone.isdigit():
         logger.error(f"Invalid phone number format after normalization: '{phone_number}' -> '{phone}'")
         return False, f"Invalid phone number format: {phone_number}"
     
-    # Get settings
     auth_key = getattr(settings, 'MSG91_AUTH_KEY', None)
     template_id = getattr(settings, 'MSG91_TEMPLATE_SUCCESS', '69b5210880847f675605d7b3')
     
@@ -253,8 +240,6 @@ def send_success_sms(phone_number: str, var1: str = None, var2: str = None, var3
     logger.info(f"Sending success SMS to {phone}")
     logger.info(f"VAR1: {var1}, VAR2: {var2}, VAR3: {var3}, VAR4: {var4}, VAR5: {var5}, VAR6: {var6}")
     
-    # Build the payload with proper variable formatting for MSG91
-    # Convert all values to strings and handle None/empty values
     var1_str = str(var1) if var1 else ''
     var2_str = str(var2) if var2 else ''
     var3_str = str(var3) if var3 else ''
@@ -281,7 +266,6 @@ def send_success_sms(phone_number: str, var1: str = None, var2: str = None, var3
     
     logger.info(f"MSG91 Request Payload: {payload}")
     
-    # Use http.client exactly as user's example
     try:
         conn = http.client.HTTPSConnection("control.msg91.com")
         conn.request("POST", "/api/v5/flow", payload, headers)
@@ -295,9 +279,8 @@ def send_success_sms(phone_number: str, var1: str = None, var2: str = None, var3
         
         conn.close()
         
-        # Check response
         if res.status == 200:
-            # Check if response contains success
+           
             if '"type":"success"' in response_text or '"type" : "success"' in response_text:
                 logger.info(f"Success SMS sent successfully to {phone}")
                 return True, "SMS sent successfully"
@@ -320,37 +303,13 @@ def send_success_sms(phone_number: str, var1: str = None, var2: str = None, var3
 def send_scholarship_success_sms(phone_number: str, student_name: str, score: int,
                                   total_questions: int, scholarship_percentage: int,
                                   academy_contact: str = None):
-    """
-    Send scholarship success SMS using the user-provided template.
-    
-    Template ID: 69b5210880847f675605d7b3
-    
-    Template variables:
-    - VAR1: Student name
-    - VAR2: Score
-    - VAR3: Total questions
-    - VAR4: Scholarship percentage
-    - VAR5: Scholarship percentage (repeated)
-    - VAR6: Academy contact number
-    
-    Parameters:
-    - phone_number: Recipient mobile number
-    - student_name: Name of the student
-    - score: Marks obtained
-    - total_questions: Total marks
-    - scholarship_percentage: Scholarship percentage awarded
-    - academy_contact: Academy contact number (optional, uses settings default)
-    
-    Returns:
-    - Tuple of (success: bool, message: str)
-    """
+  
     import re
     
-    # Get academy contact from settings if not provided
+   
     if not academy_contact:
         academy_contact = getattr(settings, 'SCHOLARSHIP_ACADEMY_CONTACT', '8329100890')
     
-    # Normalize academy contact - ensure it's 10 digits
     academy_contact = re.sub(r'\D', '', str(academy_contact))
     if len(academy_contact) > 10:
         academy_contact = academy_contact[-10:]

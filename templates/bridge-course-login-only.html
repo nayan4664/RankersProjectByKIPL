@@ -55,10 +55,14 @@
           </div>
 
           <button class="btn-main" onclick="sendOTP()">Send OTP</button>
-          
+
           <div class="text-center mt-3">
             <span class="small text-muted">New user? </span>
-            <a href="{% url 'bridgecourse:bridge_course_register' %}" class="small text-primary text-decoration-none">Register here</a>
+            <a
+              href="{% url 'bridgecourse:bridge_course_register' %}"
+              class="small text-primary text-decoration-none"
+              >Register here</a
+            >
           </div>
         </div>
 
@@ -71,9 +75,16 @@
           </div>
 
           <button class="btn-main" onclick="verifyOTP()">Verify OTP</button>
-          
+
           <div class="text-center mt-3">
-            <a href="#" onclick="goBack(); return false;" class="small text-muted text-decoration-none">
+            <a
+              href="#"
+              onclick="
+                goBack();
+                return false;
+              "
+              class="small text-muted text-decoration-none"
+            >
               <i class="bi bi-arrow-left me-1"></i>Change mobile number
             </a>
           </div>

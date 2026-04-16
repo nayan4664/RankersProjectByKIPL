@@ -14,18 +14,12 @@ MAX_RESEND_ATTEMPTS = 3  # Maximum resend attempts
 
 
 def generate_otp():
-    """
-    Generate a random 4-digit OTP code.
-
-    """
+    
     return ''.join([str(random.randint(0, 9)) for _ in range(OTP_LENGTH)])
 
 
 def get_otp_expiry_time():
-    """
-    Get the expiry time for a new OTP.
-    
-    """
+   
     return timezone.now() + timedelta(minutes=OTP_EXPIRY_MINUTES)
 
 
@@ -149,7 +143,7 @@ def send_otp(phone_number: str, student=None):
    
     from scholarship_test.models import ScholarshipOTP
     
-    # Normalize phone number (keep last 10 digits)
+   
     phone = phone_number.replace('+91', '').replace(' ', '').replace('-', '')
     if len(phone) > 10:
         phone = phone[-10:]
@@ -178,10 +172,8 @@ def send_otp(phone_number: str, student=None):
         _msg91_send_otp(phone)
         logger.info(f"OTP sent successfully via MSG91 to {phone}")
     except Exception as e:
-        # For development/testing: log and simulate success
+       
         logger.warning(f"MSG91 sending failed: {str(e)}. Using mock OTP for development.")
-        # Store mock OTP in database
-        # In production, remove this fallback
     
     # Store OTP in database
     try:
@@ -234,7 +226,6 @@ def verify_otp(phone_number: str, otp_code: str):
     if otp_record.is_expired():
         return False, "OTP has expired. Please request a new OTP.", None
     
-    # Try to verify via MSG91 (when available)
     msg91_verified = False
     try:
         resp = _msg91_verify_otp(phone, otp_code)
@@ -242,9 +233,7 @@ def verify_otp(phone_number: str, otp_code: str):
         logger.info(f"MSG91 verification result: {msg91_verified}")
     except Exception as e:
         logger.warning(f"MSG91 verification failed: {str(e)}. Using local verification.")
-        # Fallback to local verification
     
-    # Local verification (for development or when MSG91 fails)
     if not msg91_verified:
         if otp_record.otp_code != otp_code:
             return False, "Incorrect OTP. Please try again.", None
@@ -253,9 +242,7 @@ def verify_otp(phone_number: str, otp_code: str):
     otp_record.is_verified = True
     otp_record.save()
     
-    # Find or create student
-    # For new students, we'll update name/grade/board from session after OTP verification
-    # So we create with empty defaults here, and the view will update with session data
+
     student, created = ScholarshipStudent.objects.get_or_create(
         phone_number=phone,
         defaults={
@@ -275,8 +262,7 @@ def verify_otp(phone_number: str, otp_code: str):
     # Always mark as OTP verified
     student.otp_verified = True
     
-    # Note: Name, grade, board should be updated in the view after OTP verification
-    # using session data (scholarship_temp_name, scholarship_grade, scholarship_board)
+   
     student.save()
     
     return True, "OTP verified successfully", student

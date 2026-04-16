@@ -107,6 +107,7 @@ class Topic(models.Model):
 class Question(models.Model):
     topic = models.ForeignKey(Topic, on_delete=models.CASCADE, related_name="mcqs")
     question = models.TextField()
+    question_image = models.ImageField(upload_to="mcq_images/", blank=True, null=True)
     option_a = models.CharField(max_length=255)
     option_b = models.CharField(max_length=255)
     option_c = models.CharField(max_length=255)

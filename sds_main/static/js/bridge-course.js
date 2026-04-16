@@ -3,9 +3,9 @@
 // Store all subjects and lectures
 let allSubjects = [];
 let currentSubjectId = null;
-let currentLectureId = null;  // Track current lecture being watched
-let player = null;  // YouTube player instance
-let videoStartTime = null;  // Track when video started playing
+let currentLectureId = null; // Track current lecture being watched
+let player = null; // YouTube player instance
+let videoStartTime = null; // Track when video started playing
 
 // Get student info from localStorage (set during login)
 const userProfile = window.bridgeCourseUser || {
@@ -182,61 +182,61 @@ function playVideo(url, title, lectureId) {
 
   // Store current lecture ID for tracking
   currentLectureId = lectureId;
-  
+
   document.getElementById("videoFrame").src = embedUrl + "?autoplay=1";
   document.getElementById("videoTitle").innerText = title;
-  
+
   const modal = new bootstrap.Modal(document.getElementById("videoModal"));
   modal.show();
-  
+
   // Start tracking time when video is opened
   videoStartTime = Date.now();
-  
+
   // Track when modal is closed (video ended/paused)
   const modalElement = document.getElementById("videoModal");
-  const handleModalHide = function() {
+  const handleModalHide = function () {
     if (videoStartTime) {
       const watchTime = Math.floor((Date.now() - videoStartTime) / 1000);
       sendVideoProgress(watchTime);
       videoStartTime = null;
     }
     // Remove listener to prevent duplicate calls
-    modalElement.removeEventListener('hidden.bs.modal', handleModalHide);
+    modalElement.removeEventListener("hidden.bs.modal", handleModalHide);
   };
-  modalElement.addEventListener('hidden.bs.modal', handleModalHide);
+  modalElement.addEventListener("hidden.bs.modal", handleModalHide);
 }
 
 // Send video progress to server
 async function sendVideoProgress(watchTime) {
   if (!currentLectureId || !userProfile.phone) return;
-  
+
   try {
     // Get current local date and time - use local timezone, not UTC
     // Format: YYYY-MM-DD HH:MM:SS to preserve local time accurately
     const now = new Date();
     const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    const seconds = String(now.getSeconds()).padStart(2, "0");
     const watchedAt = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-    
+
     const response = await fetch("/bridgecourse/api/lectures/track-progress/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-CSRFToken": getCsrfToken()
+        "X-CSRFToken": getCsrfToken(),
       },
       body: JSON.stringify({
         phone_number: userProfile.phone,
         user_name: userProfile.name,
         lecture_id: currentLectureId,
         watch_time: watchTime,
-        watched_at: watchedAt
-      })
+        watched_at: watchedAt,
+      }),
     });
-    
+
     const data = await response.json();
     if (data.success) {
       console.log("Video progress tracked:", data);
@@ -248,13 +248,13 @@ async function sendVideoProgress(watchTime) {
 
 // Get CSRF token from cookies
 function getCsrfToken() {
-  const name = 'csrftoken';
+  const name = "csrftoken";
   let cookieValue = null;
-  if (document.cookie && document.cookie !== '') {
-    const cookies = document.cookie.split(';');
+  if (document.cookie && document.cookie !== "") {
+    const cookies = document.cookie.split(";");
     for (let i = 0; i < cookies.length; i++) {
       const cookie = cookies[i].trim();
-      if (cookie.substring(0, name.length + 1) === (name + '=')) {
+      if (cookie.substring(0, name.length + 1) === name + "=") {
         cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
         break;
       }

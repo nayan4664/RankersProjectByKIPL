@@ -35,7 +35,7 @@ urlpatterns = [
     path("auth/verify-study-download-otp/", views.verify_study_download_otp, name="verify_study_download_otp"),
 
 
-    # User Management ( Teacher / Admin )
+    # User Management
 
     path("user-management/", views.user_management, name="user-management"),
     path("add-user/", views.add_user, name="add_user"),

@@ -1,40 +1,55 @@
 let currentStep = 1;
 const totalSteps = 4;
+const personNameRegex = /^[A-Za-z ]+$/;
 
 // Helper function to show inline error
 function showFieldError(fieldId, message) {
   const field = document.getElementById(fieldId);
-  const errorDiv = document.getElementById(fieldId + 'Error');
-  
+  const errorDiv = document.getElementById(fieldId + "Error");
+
   if (field) {
-    field.classList.add('is-invalid');
+    field.classList.add("is-invalid");
   }
-  
+
   if (errorDiv) {
     errorDiv.textContent = message;
-    errorDiv.style.display = 'block';
+    errorDiv.style.display = "block";
   }
 }
 
 // Helper function to clear inline error
 function clearFieldError(fieldId) {
   const field = document.getElementById(fieldId);
-  const errorDiv = document.getElementById(fieldId + 'Error');
-  
+  const errorDiv = document.getElementById(fieldId + "Error");
+
   if (field) {
-    field.classList.remove('is-invalid');
+    field.classList.remove("is-invalid");
   }
-  
+
   if (errorDiv) {
-    errorDiv.textContent = '';
-    errorDiv.style.display = 'none';
+    errorDiv.textContent = "";
+    errorDiv.style.display = "none";
   }
 }
 
 // Helper function to clear all inline errors
 function clearAllFieldErrors() {
-  const fieldIds = ['fullName', 'dateOfBirth', 'gender', 'phone', 'email', 'city', 'state', 'pincode', 'class', 'board', 'schoolName', 'password', 'confirmPassword'];
-  fieldIds.forEach(id => clearFieldError(id));
+  const fieldIds = [
+    "fullName",
+    "dateOfBirth",
+    "gender",
+    "phone",
+    "email",
+    "city",
+    "state",
+    "pincode",
+    "class",
+    "board",
+    "schoolName",
+    "password",
+    "confirmPassword",
+  ];
+  fieldIds.forEach((id) => clearFieldError(id));
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -48,10 +63,10 @@ document.addEventListener("DOMContentLoaded", function () {
   if (phoneEl) {
     phoneEl.addEventListener("input", function () {
       // Clear any previous error when user starts typing
-      clearFieldError('phone');
+      clearFieldError("phone");
       this.value = this.value.replace(/\D/g, "").slice(0, 10);
     });
-    
+
     // Check if phone already exists when user leaves the field
     phoneEl.addEventListener("blur", async function () {
       const phone = this.value.trim();
@@ -64,28 +79,43 @@ document.addEventListener("DOMContentLoaded", function () {
   const pincodeEl = document.getElementById("pincode");
   if (pincodeEl) {
     pincodeEl.addEventListener("input", function () {
-      clearFieldError('pincode');
+      clearFieldError("pincode");
       this.value = this.value.replace(/\D/g, "").slice(0, 6);
     });
   }
-  
+
   // Full name validation - no numbers allowed
   const fullNameEl = document.getElementById("fullName");
   if (fullNameEl) {
     fullNameEl.addEventListener("input", function () {
-      clearFieldError('fullName');
-      // Allow only letters, spaces, dots, and hyphens
-      this.value = this.value.replace(/[0-9]/g, "");
+      clearFieldError("fullName");
+      this.value = this.value.replace(/[^A-Za-z ]/g, "");
     });
   }
-  
+
+  document.querySelectorAll(".password-toggle").forEach((toggleBtn) => {
+    toggleBtn.addEventListener("click", function () {
+      const input = document.getElementById(this.dataset.target);
+      const icon = this.querySelector("i");
+      if (!input || !icon) return;
+
+      const showPassword = input.type === "password";
+      input.type = showPassword ? "text" : "password";
+      icon.className = showPassword ? "bi bi-eye-slash" : "bi bi-eye";
+      this.setAttribute(
+        "aria-label",
+        showPassword ? "Hide password" : "Show password",
+      );
+    });
+  });
+
   // Email validation - check if already exists
   const emailEl = document.getElementById("email");
   if (emailEl) {
     emailEl.addEventListener("input", function () {
-      clearFieldError('email');
+      clearFieldError("email");
     });
-    
+
     emailEl.addEventListener("blur", async function () {
       const email = this.value.trim();
       if (email && email.includes("@")) {
@@ -93,29 +123,29 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   }
-  
+
   // City validation - no numbers
   const cityEl = document.getElementById("city");
   if (cityEl) {
     cityEl.addEventListener("input", function () {
-      clearFieldError('city');
+      clearFieldError("city");
       // Allow only letters and spaces
       this.value = this.value.replace(/[0-9]/g, "");
     });
   }
-  
+
   // Date of Birth validation - no future dates
   const dobEl2 = document.getElementById("dateOfBirth");
   if (dobEl2) {
     dobEl2.addEventListener("change", function () {
-      clearFieldError('dateOfBirth');
+      clearFieldError("dateOfBirth");
       const selectedDate = new Date(this.value);
       const today = new Date();
       today.setHours(23, 59, 59, 999); // End of today
-      
+
       if (selectedDate > today) {
-        showFieldError('dateOfBirth', 'Date of Birth cannot be in the future');
-        this.value = '';
+        showFieldError("dateOfBirth", "Date of Birth cannot be in the future");
+        this.value = "";
       }
     });
   }
@@ -124,18 +154,20 @@ document.addEventListener("DOMContentLoaded", function () {
 // Function to check if phone already exists
 async function checkPhoneExists(phone) {
   try {
-    const response = await fetch(`/auth/check-phone-exists/?phone=${encodeURIComponent(phone)}`);
+    const response = await fetch(
+      `/auth/check-phone-exists/?phone=${encodeURIComponent(phone)}`,
+    );
     const data = await response.json();
-    
+
     if (data.exists) {
-      showFieldError('phone', 'Phone Number Already Registered');
+      showFieldError("phone", "Phone Number Already Registered");
       return true;
     } else {
-      clearFieldError('phone');
+      clearFieldError("phone");
       return false;
     }
   } catch (e) {
-    console.error('Error checking phone:', e);
+    console.error("Error checking phone:", e);
     return false;
   }
 }
@@ -143,18 +175,20 @@ async function checkPhoneExists(phone) {
 // Function to check if email already exists
 async function checkEmailExists(email) {
   try {
-    const response = await fetch(`/auth/check-email-exists/?email=${encodeURIComponent(email)}`);
+    const response = await fetch(
+      `/auth/check-email-exists/?email=${encodeURIComponent(email)}`,
+    );
     const data = await response.json();
-    
+
     if (data.exists) {
-      showFieldError('email', 'Email Id Already Registered');
+      showFieldError("email", "Email Id Already Registered");
       return true;
     } else {
-      clearFieldError('email');
+      clearFieldError("email");
       return false;
     }
   } catch (e) {
-    console.error('Error checking email:', e);
+    console.error("Error checking email:", e);
     return false;
   }
 }
@@ -186,14 +220,17 @@ function updateProgress() {
     }
   }
 
-  const backBtn = document.getElementById("backBtn");
+  const backLoginBtn = document.getElementById("backLoginBtn");
+  const prevBtn = document.getElementById("prevBtn");
   const nextBtn = document.getElementById("nextBtn");
   const submitBtn = document.getElementById("submitBtn");
 
   if (currentStep === 1) {
-    backBtn.innerHTML = '<i class="bi bi-arrow-left me-2"></i>Back to Login';
+    backLoginBtn.classList.remove("d-none");
+    prevBtn.classList.add("d-none");
   } else {
-    backBtn.innerHTML = '<i class="bi bi-arrow-left me-2"></i>Previous';
+    backLoginBtn.classList.add("d-none");
+    prevBtn.classList.remove("d-none");
   }
 
   if (currentStep === totalSteps) {
@@ -212,34 +249,34 @@ function validateStep1() {
   let isValid = true;
 
   if (!fullName) {
-    showFieldError('fullName', 'Please enter your full name');
+    showFieldError("fullName", "Please enter your full name");
     isValid = false;
-  } else if (/\d/.test(fullName)) {
-    showFieldError('fullName', 'Name should not contain numbers');
+  } else if (!personNameRegex.test(fullName)) {
+    showFieldError("fullName", "Full name should contain only letters and spaces");
     isValid = false;
   } else {
-    clearFieldError('fullName');
+    clearFieldError("fullName");
   }
 
   if (!dateOfBirth) {
-    showFieldError('dateOfBirth', 'Please select your date of birth');
+    showFieldError("dateOfBirth", "Please select your date of birth");
     isValid = false;
   } else {
     const selectedDate = new Date(dateOfBirth);
     const today = new Date();
     if (selectedDate > today) {
-      showFieldError('dateOfBirth', 'Date of Birth cannot be in the future');
+      showFieldError("dateOfBirth", "Date of Birth cannot be in the future");
       isValid = false;
     } else {
-      clearFieldError('dateOfBirth');
+      clearFieldError("dateOfBirth");
     }
   }
 
   if (!gender) {
-    showFieldError('gender', 'Please select your gender');
+    showFieldError("gender", "Please select your gender");
     isValid = false;
   } else {
-    clearFieldError('gender');
+    clearFieldError("gender");
   }
 
   return isValid;
@@ -255,10 +292,10 @@ async function validateStep2() {
 
   // Phone validation
   if (!phone) {
-    showFieldError('phone', 'Please enter your phone number');
+    showFieldError("phone", "Please enter your phone number");
     isValid = false;
   } else if (phone.length !== 10) {
-    showFieldError('phone', 'Please enter a valid 10-digit phone number');
+    showFieldError("phone", "Please enter a valid 10-digit phone number");
     isValid = false;
   } else {
     // Check if phone already exists
@@ -270,10 +307,10 @@ async function validateStep2() {
 
   // Email validation
   if (!email) {
-    showFieldError('email', 'Please enter your email address');
+    showFieldError("email", "Please enter your email address");
     isValid = false;
   } else if (!email.includes("@") || !email.includes(".")) {
-    showFieldError('email', 'Please enter a valid email address');
+    showFieldError("email", "Please enter a valid email address");
     isValid = false;
   } else {
     // Check if email already exists
@@ -285,32 +322,32 @@ async function validateStep2() {
 
   // City validation
   if (!city) {
-    showFieldError('city', 'Please enter your city');
+    showFieldError("city", "Please enter your city");
     isValid = false;
   } else if (/\d/.test(city)) {
-    showFieldError('city', 'City should not contain numbers');
+    showFieldError("city", "City should not contain numbers");
     isValid = false;
   } else {
-    clearFieldError('city');
+    clearFieldError("city");
   }
 
   // State validation
   if (!state) {
-    showFieldError('state', 'Please select your state');
-    isValid = false;   
+    showFieldError("state", "Please select your state");
+    isValid = false;
   } else {
-    clearFieldError('state');
+    clearFieldError("state");
   }
 
   // Pincode validation
   if (!pincode) {
-    showFieldError('pincode', 'Please enter your pincode');
+    showFieldError("pincode", "Please enter your pincode");
     isValid = false;
   } else if (pincode.length !== 6) {
-    showFieldError('pincode', 'Please enter a valid 6-digit pincode');
+    showFieldError("pincode", "Please enter a valid 6-digit pincode");
     isValid = false;
   } else {
-    clearFieldError('pincode');
+    clearFieldError("pincode");
   }
 
   return isValid;
@@ -331,28 +368,32 @@ function validateStep3() {
   if (document.getElementById("examNeet")?.checked) selectedExams.push("NEET");
 
   if (!classGrade) {
-    showFieldError('class', 'Please select your class');
+    showFieldError("class", "Please select your class");
     isValid = false;
   } else {
-    clearFieldError('class');
+    clearFieldError("class");
   }
 
   if (!board) {
-    showFieldError('board', 'Please select your board');
+    showFieldError("board", "Please select your board");
     isValid = false;
   } else {
-    clearFieldError('board');
+    clearFieldError("board");
   }
 
   if (!schoolName) {
-    showFieldError('schoolName', 'Please enter your school name');
+    showFieldError("schoolName", "Please enter your school name");
     isValid = false;
   } else {
-    clearFieldError('schoolName');
+    clearFieldError("schoolName");
   }
 
   if (selectedExams.length === 0) {
-    Swal.fire({ icon: "warning", title: "Validation Error", text: "Please select at least one interested exam" });
+    Swal.fire({
+      icon: "warning",
+      title: "Validation Error",
+      text: "Please select at least one interested exam",
+    });
     isValid = false;
   }
   return isValid;
@@ -365,23 +406,23 @@ function validateStep4() {
   let isValid = true;
 
   if (!password) {
-    showFieldError('password', 'Please enter a password');
+    showFieldError("password", "Please enter a password");
     isValid = false;
   } else if (password.length < 6) {
-    showFieldError('password', 'Password must be at least 6 characters');
+    showFieldError("password", "Password must be at least 6 characters");
     isValid = false;
   } else {
-    clearFieldError('password');
+    clearFieldError("password");
   }
 
   if (!confirmPassword) {
-    showFieldError('confirmPassword', 'Please confirm your password');
+    showFieldError("confirmPassword", "Please confirm your password");
     isValid = false;
   } else if (password !== confirmPassword) {
-    showFieldError('confirmPassword', 'Passwords do not match');
+    showFieldError("confirmPassword", "Passwords do not match");
     isValid = false;
   } else {
-    clearFieldError('confirmPassword');
+    clearFieldError("confirmPassword");
   }
 
   return isValid;
@@ -404,8 +445,6 @@ function previousStep() {
   if (currentStep > 1) {
     currentStep--;
     updateProgress();
-  } else {
-    window.location.href = "{% url 'login' %}";
   }
 }
 
@@ -488,7 +527,10 @@ document.addEventListener("DOMContentLoaded", function () {
       try {
         if (!phoneOtpSent) {
           if (phone.length !== 10) {
-            showFieldError('phone', 'Please enter a valid 10-digit phone number');
+            showFieldError(
+              "phone",
+              "Please enter a valid 10-digit phone number",
+            );
             return;
           }
 
@@ -511,7 +553,11 @@ document.addEventListener("DOMContentLoaded", function () {
           const otp = (phoneOtp?.value || "").trim();
 
           if (otp.length !== 4) {
-            Swal.fire({ icon: "warning", title: "Validation Error", text: "Please enter 4-digit phone OTP" });
+            Swal.fire({
+              icon: "warning",
+              title: "Validation Error",
+              text: "Please enter 4-digit phone OTP",
+            });
             return;
           }
 
@@ -526,7 +572,11 @@ document.addEventListener("DOMContentLoaded", function () {
           if (phoneOtp) phoneOtp.readOnly = true;
         }
       } catch (e) {
-        Swal.fire({ icon: "error", title: "Error", text: e.message || "Something went wrong" });
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: e.message || "Something went wrong",
+        });
       }
     });
   }
@@ -536,17 +586,17 @@ document.addEventListener("DOMContentLoaded", function () {
     regForm.addEventListener("submit", async function (e) {
       // Prevent default form submission (page refresh)
       e.preventDefault();
-      
+
       // First validate step 4
       if (!validateStep4()) {
         return;
       }
-      
+
       // Validate all steps
       const step1Valid = validateStep1();
       const step2Valid = await validateStep2();
       const step3Valid = validateStep3();
-      
+
       if (!step1Valid || !step2Valid || !step3Valid) {
         // Navigate to the step with error
         if (!step1Valid) {
@@ -561,56 +611,64 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         return;
       }
-      
+
       if (!phoneVerified) {
-        Swal.fire({ icon: "warning", title: "Verification Required", text: "Please verify your phone number using OTP before registration." });
+        Swal.fire({
+          icon: "warning",
+          title: "Verification Required",
+          text: "Please verify your phone number using OTP before registration.",
+        });
         return;
       }
-      
+
       // All validations passed - submit form via AJAX
       const formData = new FormData(regForm);
-      
+
       try {
         const response = await fetch("{% url 'register' %}", {
-          method: 'POST',
+          method: "POST",
           body: formData,
           headers: {
-            'X-CSRFToken': getCookie('csrftoken')
-          }
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
         });
-        
+
         const data = await response.json().catch(() => ({}));
-        
+
         if (response.ok) {
           // Success - redirect to login
           Swal.fire({
-            icon: 'success',
-            title: 'Registration Successful',
-            text: 'Your account has been created. Please login.',
+            icon: "success",
+            title: "Registration Successful",
+            text: "Your account has been created. Please login.",
             timer: 2000,
-            showConfirmButton: false
+            showConfirmButton: false,
           }).then(() => {
             window.location.href = "{% url 'login' %}";
           });
         } else {
           // Server returned error
-          const errorMsg = data.msg || 'Registration failed. Please try again.';
-          
+          const errorMsg = data.msg || "Registration failed. Please try again.";
+
           // Check if it's a duplicate error and show inline
-          if (errorMsg.toLowerCase().includes('phone')) {
-            showFieldError('phone', 'Phone Number Already Registered');
+          if (errorMsg.toLowerCase().includes("phone")) {
+            showFieldError("phone", "Phone Number Already Registered");
             currentStep = 2;
             updateProgress();
-          } else if (errorMsg.toLowerCase().includes('email')) {
-            showFieldError('email', 'Email Id Already Registered');
+          } else if (errorMsg.toLowerCase().includes("email")) {
+            showFieldError("email", "Email Id Already Registered");
             currentStep = 2;
             updateProgress();
           } else {
-            Swal.fire({ icon: 'error', title: 'Error', text: errorMsg });
+            Swal.fire({ icon: "error", title: "Error", text: errorMsg });
           }
         }
       } catch (err) {
-        Swal.fire({ icon: 'error', title: 'Error', text: 'Something went wrong. Please try again.' });
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: "Something went wrong. Please try again.",
+        });
       }
     });
   }

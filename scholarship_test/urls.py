@@ -8,8 +8,39 @@ app_name = 'scholarship_test'
 urlpatterns = [
     # Student URLs
     path('', views.scholarship_home, name='scholarship_home'),
+    path('launch/<int:test_id>/', views.scholarship_launch_test, name='scholarship_launch_test'),
 
     path('scholarship-landing-page/', views.scholarship_landing, name="scholarship_landing"),
+    
+    # Admin Management
+    path('scholarshiptest-management/', views.scholarshiptest_management, name="scholarshiptest_management"),
+    path('create-test/', views.scholarship_create_test, name="scholarship_create_test"),
+    
+    # Test Management APIs
+    path('api/tests/', views.api_get_tests, name="api_get_tests"),
+    path('api/tests/create/', views.api_create_test, name="api_create_test"),
+    path('api/tests/<int:test_id>/save-question/', views.api_save_question, name="api_save_question"),
+    path('api/tests/<int:test_id>/', views.api_get_test_details, name="api_get_test_details"),
+    path('api/tests/<int:test_id>/update/', views.api_update_test, name="api_update_test"),
+    path('api/tests/<int:test_id>/delete/', views.api_delete_test, name="api_delete_test"),
+    path('api/tests/<int:test_id>/move/', views.api_move_test, name="api_move_test"),
+    path('api/tests/<int:test_id>/copy/', views.api_copy_test, name="api_copy_test"),
+    path('api/tests/<int:test_id>/save-details/', views.api_save_test_details, name="api_save_test_details"),
+    path('api/tests/<int:test_id>/save-section/', views.api_save_section, name="api_save_section"),
+    path('api/tests/<int:test_id>/sections/<int:section_id>/delete/', views.api_delete_section, name="api_delete_section"),
+    path('api/tests/<int:test_id>/questions/<int:question_id>/delete/', views.api_delete_question, name="api_delete_question"),
+
+    # Image Management APIs
+    path('api/tests/<int:test_id>/upload-image/', views.api_upload_image, name="api_upload_image"),
+    path('api/tests/<int:test_id>/images/', views.api_get_test_images, name="api_get_test_images"),
+    path('api/tests/<int:test_id>/images/<int:image_id>/delete/', views.api_delete_image, name="api_delete_image"),
+    path('api/tests/import-word/', views.api_import_word_questions, name="api_import_word_questions"),
+
+    # Folder Management APIs
+    path('api/folders/', views.api_get_folders, name="api_get_folders"),
+    path('api/folders/create/', views.api_create_folder, name="api_create_folder"),
+    path('api/folders/<int:folder_id>/update/', views.api_update_folder, name="api_update_folder"),
+    path('api/folders/<int:folder_id>/delete/', views.api_delete_folder, name="api_delete_folder"),
     
     # Registration
     path('register/', views.scholarship_register, name='scholarship_register'),
@@ -32,26 +63,4 @@ urlpatterns = [
     
     # Logout
     path('logout/', views.scholarship_logout, name='scholarship_logout'),
-    
-    # Admin URLs
-    path('admin/management/', views.scholarship_management, name='scholarship_management'),
-    
-    # Subject Management
-    path('admin/subjects/', views.scholarship_admin_subjects, name='scholarship_admin_subjects'),
-    path('admin/subjects/create/', views.scholarship_add_subject, name='scholarship_add_subject'),
-    path('admin/subjects/<int:subject_id>/edit/', views.scholarship_edit_subject, name='scholarship_edit_subject'),
-    path('admin/subjects/<int:subject_id>/delete/', views.scholarship_delete_subject, name='scholarship_delete_subject'),
-    
-    # Question Management
-    path('admin/questions/', views.scholarship_admin_questions, name='scholarship_admin_questions'),
-    path('admin/questions/create/', views.scholarship_add_question, name='scholarship_add_question'),
-    path('admin/questions/<int:question_id>/edit/', views.scholarship_edit_question, name='scholarship_edit_question'),
-    path('admin/questions/<int:question_id>/delete/', views.scholarship_delete_question, name='scholarship_delete_question'),
-    
-    # API for dynamic data
-    path('api/subjects/', views.scholarship_get_subjects, name='scholarship_get_subjects'),
-    path('api/questions/', views.scholarship_get_questions, name='scholarship_get_questions'),
-    
-    # Debug/test endpoints
-    path('debug/test-sms/', views.test_sms, name='test_sms'),
 ]

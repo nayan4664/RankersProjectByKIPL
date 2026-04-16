@@ -43,7 +43,6 @@
   border-radius: 50%;
 }
 
-
 .navbar {
   padding-top: 12px !important;
   padding-bottom: 12px !important;
@@ -163,27 +162,27 @@
     padding: 8px 10px;
     gap: 8px;
   }
-  
+
   .tabs-left {
     overflow-x: auto;
     scrollbar-width: none;
     gap: 8px;
   }
-  
+
   .tabs-left::-webkit-scrollbar {
     display: none;
   }
-  
+
   .tabs-left a {
     font-size: 12px;
     padding: 10px 12px;
     border-radius: 8px;
   }
-  
+
   .tabs-left a.active {
     background: #e6f4fb;
   }
-  
+
   .tabs-left a.active::after {
     display: none;
   }

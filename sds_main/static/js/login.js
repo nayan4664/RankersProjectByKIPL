@@ -53,8 +53,19 @@ const resetOtpInput = document.getElementById("resetOtpInput");
 const verifyResetOtpBtn = document.getElementById("verifyResetOtpBtn");
 const newPass = document.getElementById("newPass");
 const confirmPass = document.getElementById("confirmPass");
+const newPassGroup = document.getElementById("newPassGroup");
+const confirmPassGroup = document.getElementById("confirmPassGroup");
 const setNewPassBtn = document.getElementById("setNewPassBtn");
 const resetBackBtn = document.getElementById("resetBackBtn");
+const attemptTestsTrigger = document.getElementById("attemptTestsTrigger");
+const attemptTestsModalEl = document.getElementById("attemptTestsModal");
+const scholarshipTestSelect = document.getElementById("scholarshipTestSelect");
+const scholarshipTestSummary = document.getElementById(
+  "scholarshipTestSummary",
+);
+const scholarshipTestContinueBtn = document.getElementById(
+  "scholarshipTestContinueBtn",
+);
 
 function showPasswordLogin() {
   otpLoginSection.style.display = "none";
@@ -70,8 +81,8 @@ function showPasswordLogin() {
 
   resetOtpInput.style.display = "none";
   verifyResetOtpBtn.style.display = "none";
-  newPass.style.display = "none";
-  confirmPass.style.display = "none";
+  newPassGroup.style.display = "none";
+  confirmPassGroup.style.display = "none";
   setNewPassBtn.style.display = "none";
 
   usernameInput.required = true;
@@ -218,9 +229,26 @@ verifyResetOtpBtn.addEventListener("click", async () => {
   }
 
   Swal.fire({ icon: "success", title: data.msg || "OTP verified" });
-  newPass.style.display = "";
-  confirmPass.style.display = "";
+  newPassGroup.style.display = "";
+  confirmPassGroup.style.display = "";
   setNewPassBtn.style.display = "";
+});
+
+document.querySelectorAll(".password-toggle").forEach((toggleBtn) => {
+  toggleBtn.addEventListener("click", () => {
+    const targetId = toggleBtn.dataset.target;
+    const input = document.getElementById(targetId);
+    const icon = toggleBtn.querySelector("i");
+    if (!input || !icon) return;
+
+    const showPassword = input.type === "password";
+    input.type = showPassword ? "text" : "password";
+    icon.className = showPassword ? "bi bi-eye-slash" : "bi bi-eye";
+    toggleBtn.setAttribute(
+      "aria-label",
+      showPassword ? "Hide password" : "Show password",
+    );
+  });
 });
 
 setNewPassBtn.addEventListener("click", async () => {
@@ -251,3 +279,54 @@ setNewPassBtn.addEventListener("click", async () => {
   Swal.fire({ icon: "success", title: data.msg || "Password updated" });
   showPasswordLogin();
 });
+
+if (attemptTestsTrigger && attemptTestsModalEl) {
+  const attemptTestsModal = new bootstrap.Modal(attemptTestsModalEl);
+
+  const updateScholarshipTestSummary = () => {
+    if (!scholarshipTestSelect || !scholarshipTestSummary) return;
+
+    const selectedOption =
+      scholarshipTestSelect.options[scholarshipTestSelect.selectedIndex];
+
+    if (!selectedOption || !selectedOption.value) {
+      scholarshipTestSummary.textContent =
+        "Select a test to view its duration and launch behavior.";
+      return;
+    }
+
+    const duration = selectedOption.dataset.duration || "Custom duration";
+    const questions = selectedOption.dataset.questions || "0";
+    const entryMode =
+      selectedOption.dataset.entryMode === "landing"
+        ? "Opens the scholarship landing flow first."
+        : "Opens the selected test flow directly.";
+
+    scholarshipTestSummary.textContent = `${questions} questions • ${duration}. ${entryMode}`;
+  };
+
+  attemptTestsTrigger.addEventListener("click", () => {
+    if (scholarshipTestSelect) {
+      scholarshipTestSelect.selectedIndex = 0;
+    }
+    updateScholarshipTestSummary();
+    attemptTestsModal.show();
+  });
+
+  scholarshipTestSelect?.addEventListener("change", updateScholarshipTestSummary);
+
+  scholarshipTestContinueBtn?.addEventListener("click", () => {
+    const launchUrl = scholarshipTestSelect?.value;
+
+    if (!launchUrl) {
+      Swal.fire({
+        icon: "info",
+        title: "Select a Test",
+        text: "Please choose a scholarship test to continue.",
+      });
+      return;
+    }
+
+    window.location.href = launchUrl;
+  });
+}

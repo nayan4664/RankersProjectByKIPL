@@ -34,12 +34,12 @@ iframe {
   iframe {
     height: 60vh;
   }
-  
+
   .card-box {
     border-radius: 0.75rem;
     padding: 1rem;
   }
-  
+
   .nav-btn {
     padding: 0.4rem 1rem;
     font-size: 13px;

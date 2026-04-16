@@ -1,7 +1,6 @@
 from django.db import models
 from django.utils import timezone
 
-# Create your models here.
 
 class BridgeSubject(models.Model):
     subject_name = models.CharField(max_length=200)
@@ -26,9 +25,6 @@ class BridgeLecture(models.Model):
 
 
 class BridgeLectureProgress(models.Model):
-    """
-    Track user progress for bridge course video lectures
-    """
     phone_number = models.CharField(max_length=15)
     user_name = models.CharField(max_length=100)
     lecture = models.ForeignKey(BridgeLecture, on_delete=models.CASCADE, related_name='watch_progress')
@@ -48,9 +44,6 @@ class BridgeLectureProgress(models.Model):
     
 #otp 
 class BridgeCourseOTP(models.Model):
-    """
-    OTP model for Bridge Course login verification
-    """
     phone_number = models.CharField(max_length=15)
     otp_code = models.CharField(max_length=4)
     name = models.CharField(max_length=100)

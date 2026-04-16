@@ -3,46 +3,45 @@ body {
   font-family: "DM Sans", sans-serif;
 }
 
-
 .stat-card {
   border-radius: 20px;
-  padding: 16px; 
+  padding: 16px;
   background: #fff;
   display: flex;
   align-items: center;
-  gap: 14px; 
+  gap: 14px;
   height: 100%;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
 }
 
 .icon-box {
-  width: 48px; 
-  height: 48px; 
+  width: 48px;
+  height: 48px;
   border-radius: 15px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 21px; 
+  font-size: 21px;
   flex-shrink: 0;
 }
 
 .stat-content h6 {
   margin: 0;
-  font-size: 13px; 
+  font-size: 13px;
   color: #5f6c7b;
   font-weight: 600;
 }
 
 .stat-number {
-  font-size: 24px; 
+  font-size: 24px;
   font-weight: 800;
   margin: 0;
   line-height: 1.2;
 }
 
 .stat-desc {
-  font-size: 11px; 
+  font-size: 11px;
   margin: 0;
   font-weight: 500;
 }
@@ -91,12 +90,12 @@ body {
   background: #fff;
   border-radius: 22px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
-  overflow: visible; 
-  margin-bottom: 30px; 
+  overflow: visible;
+  margin-bottom: 30px;
 }
 
 .matrix-header {
-  padding: 20px 26px; 
+  padding: 20px 26px;
   border-bottom: 1px solid #eef2f6;
   text-align: left;
 }
@@ -114,27 +113,26 @@ body {
 }
 
 .table thead th {
-  padding: 14px 20px; 
-  font-size: 12px; 
+  padding: 14px 20px;
+  font-size: 12px;
   text-transform: uppercase;
   background: #fbfdff;
   text-align: center;
 }
 
 .table tbody td {
-  padding: 14px 20px; 
+  padding: 14px 20px;
   vertical-align: middle;
   text-align: center;
   font-size: 14px;
-  position: relative; 
-  overflow: visible; 
+  position: relative;
+  overflow: visible;
 }
 
 .table tbody tr {
-  height: 70px; 
-  overflow: visible; 
+  height: 70px;
+  overflow: visible;
 }
-
 
 .matrix-card table,
 .matrix-card thead,
@@ -144,7 +142,6 @@ body {
 .matrix-card th {
   overflow: visible !important;
 }
-
 
 .row-excellent {
   background: #f6fff9;
@@ -158,19 +155,18 @@ body {
   background: #fff4f4;
 }
 
-
 .pill-green,
 .pill-red {
-  padding: 7px 15px; 
-  border-radius: 18px; 
+  padding: 7px 15px;
+  border-radius: 18px;
   font-weight: 600;
-  min-width: 40px; 
+  min-width: 40px;
   display: inline-block;
   text-align: center;
   position: relative;
   cursor: pointer;
   font-size: 14px;
-  z-index: 5; 
+  z-index: 5;
 }
 
 .pill-green {
@@ -185,7 +181,7 @@ body {
 
 /* Progress */
 .progress {
-  height: 8px; 
+  height: 8px;
   border-radius: 12px;
   background: #e8edf3;
 }
@@ -194,13 +190,12 @@ body {
   border-radius: 12px;
 }
 
-
 .status-excellent,
 .status-good,
 .status-work {
-  min-width: 125px; 
-  height: 36px; 
-  border-radius: 18px; 
+  min-width: 125px;
+  height: 36px;
+  border-radius: 18px;
   font-weight: 600;
   font-size: 14px;
   display: inline-flex;
@@ -223,30 +218,29 @@ body {
   color: #e10000;
 }
 
-
 .hover-popup {
   position: absolute;
-  top: auto;        
-  bottom: 120%;       
+  top: auto;
+  bottom: 120%;
   left: 50%;
   transform: translateX(-50%);
   background: #fff;
   border-radius: 18px;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
-  padding: 12px; 
-  width: 230px; 
+  padding: 12px;
+  width: 230px;
   display: none;
-  z-index: 9999;   
+  z-index: 9999;
 }
 
 .hover-popup h6 {
-  font-size: 13px; 
+  font-size: 13px;
   font-weight: 700;
   margin-bottom: 6px;
 }
 
 .hover-popup p {
-  font-size: 12px; 
+  font-size: 12px;
   margin: 0;
   color: #2e7d32;
   font-weight: 600;
@@ -254,12 +248,12 @@ body {
 
 .hover-popup ul {
   padding-left: 18px;
-  margin-bottom: 10px; 
+  margin-bottom: 10px;
   text-align: left;
 }
 
 .hover-popup ul li {
-  font-size: 12px; 
+  font-size: 12px;
   margin-bottom: 4px;
 }
 
@@ -267,23 +261,22 @@ body {
   width: 100%;
   border: none;
   border-radius: 14px;
-  padding: 9px; 
+  padding: 9px;
   font-weight: 600;
   background: linear-gradient(135deg, #ff9800, #ff6a00);
   color: #fff;
   font-size: 13px;
 }
 
-
 .priority-wrapper {
   background: linear-gradient(135deg, #2563eb, #06b6d4);
   border-radius: 25px;
-  padding: 28px; 
-  margin-top: 30px; 
+  padding: 28px;
+  margin-top: 30px;
 }
 
 .priority-title {
-  font-size: 22px; 
+  font-size: 22px;
   font-weight: 700;
   color: white;
 }
@@ -296,7 +289,7 @@ body {
 .focus-card {
   background: #ffffff;
   border-radius: 20px;
-  padding: 20px; 
+  padding: 20px;
   height: 100%;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
 }
@@ -309,18 +302,17 @@ body {
 }
 
 .chapter-line {
-  font-size: 13px; 
+  font-size: 13px;
   font-weight: 600;
   color: #333;
-  margin-bottom: 6px; 
+  margin-bottom: 6px;
 }
 
 .sub-topics {
-  font-size: 13px; 
+  font-size: 13px;
   color: #555;
-  margin-bottom: 8px; 
+  margin-bottom: 8px;
 }
-
 
 .focus-badge {
   display: inline-flex;
@@ -335,7 +327,6 @@ body {
   white-space: nowrap;
   align-self: flex-start;
 }
-
 
 .show-more-btn {
   background: linear-gradient(135deg, #2563eb, #06b6d4);
@@ -353,7 +344,6 @@ body {
   width: 96% !important;
 }
 
-
 .container.py-5 {
   padding-left: 0px !important;
   padding-right: 0px !important;
@@ -364,59 +354,59 @@ body {
   .stat-card {
     padding: 14px;
   }
-  
+
   .stat-number {
     font-size: 20px;
   }
-  
+
   .icon-box {
     width: 40px;
     height: 40px;
     font-size: 18px;
   }
-  
+
   .matrix-card {
     border-radius: 14px;
     margin-bottom: 20px;
   }
-  
+
   .matrix-header {
     padding: 16px;
   }
-  
+
   .matrix-header h4 {
     font-size: 16px;
   }
-  
+
   .matrix-header p {
     font-size: 12px;
   }
-  
+
   .table {
     font-size: 12px;
   }
-  
+
   .table thead th {
     padding: 10px 8px;
     font-size: 10px;
   }
-  
+
   .table tbody td {
     padding: 10px 6px;
     font-size: 12px;
   }
-  
+
   .table tbody tr {
     height: auto;
   }
-  
+
   .pill-green,
   .pill-red {
     padding: 5px 10px;
     font-size: 12px;
     min-width: 30px;
   }
-  
+
   .status-excellent,
   .status-good,
   .status-work {
@@ -425,37 +415,37 @@ body {
     font-size: 11px;
     padding: 0 8px;
   }
-  
+
   .hover-popup {
     width: 180px;
     padding: 10px;
   }
-  
+
   .hover-popup h6 {
     font-size: 11px;
   }
-  
+
   .priority-wrapper {
     padding: 18px;
     border-radius: 18px;
   }
-  
+
   .priority-title {
     font-size: 18px;
   }
-  
+
   .priority-sub {
     font-size: 12px;
   }
-  
+
   .focus-card {
     padding: 14px;
   }
-  
+
   .focus-card h5 {
     font-size: 14px;
   }
-  
+
   .focus-badge {
     font-size: 10px;
     padding: 3px 8px;

@@ -60,12 +60,16 @@ function closeTopicModal() {
 function openMcqModal(topicId) {
   event.stopPropagation();
   document.getElementById("mcqTopicId").value = topicId;
+  resetMcqImagePreview("add");
   document.getElementById("addMcqModal").classList.add("active");
 }
 
 function closeMcqModal() {
   document.getElementById("addMcqModal").classList.remove("active");
   document.getElementById("mcqTopicId").value = "";
+  const form = document.getElementById("addMcqForm");
+  if (form) form.reset();
+  resetMcqImagePreview("add");
 }
 
 document.addEventListener("keydown", (e) => {
@@ -106,17 +110,88 @@ function closeEditTopicModal() {
   document.getElementById("editTopicModal").classList.remove("active");
 }
 
-function openEditMcqModal(id, q, a, b, c, d, correct) {
+function openEditMcqModal(id, q, a, b, c, d, correct, imageUrl = "") {
   document.getElementById("editMcqQuestion").value = q;
   document.getElementById("editOptionA").value = a;
   document.getElementById("editOptionB").value = b;
   document.getElementById("editOptionC").value = c;
   document.getElementById("editOptionD").value = d;
   document.getElementById("editCorrectAnswer").value = correct;
+  document.getElementById("editQuestionImage").value = "";
+  document.getElementById("removeQuestionImage").checked = false;
+
+  setMcqImagePreview("edit", imageUrl || "");
+
   document.getElementById("editMcqForm").action = `/edit-mcq/${id}/`;
   document.getElementById("editMcqModal").classList.add("active");
 }
 
 function closeEditMcqModal() {
   document.getElementById("editMcqModal").classList.remove("active");
+  document.getElementById("editQuestionImage").value = "";
+  document.getElementById("removeQuestionImage").checked = false;
+  resetMcqImagePreview("edit");
 }
+
+function setMcqImagePreview(mode, src) {
+  const previewWrap = document.getElementById(`${mode}McqImagePreview`);
+  const previewImg = document.getElementById(`${mode}McqImagePreviewTag`);
+  if (!previewWrap || !previewImg) return;
+
+  if (src) {
+    previewImg.src = src;
+    previewImg.style.display = "block";
+    previewWrap.style.display = "block";
+  } else {
+    previewImg.removeAttribute("src");
+    previewImg.style.display = "none";
+    previewWrap.style.display = "none";
+  }
+}
+
+function resetMcqImagePreview(mode) {
+  setMcqImagePreview(mode, "");
+  if (mode === "add") {
+    const input = document.getElementById("addQuestionImage");
+    if (input) input.value = "";
+  }
+}
+
+function bindMcqImagePreview(inputId, mode) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+
+  input.addEventListener("change", function () {
+    const file = this.files && this.files[0];
+    if (!file) {
+      if (mode === "edit" && !document.getElementById("removeQuestionImage").checked) {
+        return;
+      }
+      resetMcqImagePreview(mode);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      setMcqImagePreview(mode, e.target?.result || "");
+      if (mode === "edit") {
+        document.getElementById("removeQuestionImage").checked = false;
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  bindMcqImagePreview("editQuestionImage", "edit");
+  bindMcqImagePreview("addQuestionImage", "add");
+
+  const removeCheckbox = document.getElementById("removeQuestionImage");
+  if (removeCheckbox) {
+    removeCheckbox.addEventListener("change", function () {
+      if (this.checked) {
+        setMcqImagePreview("edit", "");
+      }
+    });
+  }
+});
