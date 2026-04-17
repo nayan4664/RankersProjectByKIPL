@@ -39,6 +39,13 @@
       </button>
 
 
+
+
+
+
+
+      
+
    <button
         class="btn nav-btn active"
         onclick="loadPage('{% url 'attendance' %}', this)"
@@ -46,6 +53,19 @@
         <i class="bi bi-calendar-check"></i>
         Attendance
       </button>
+
+
+
+
+ <button
+        class="btn nav-btn"
+        onclick="loadPage('{% url 'teacherschedule:index' %}', this)"
+      >
+        <i class="bi bi-calendar-week"></i>
+        Teacher's Schedule
+      </button>
+
+
 
 
 

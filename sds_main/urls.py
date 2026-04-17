@@ -26,7 +26,8 @@ urlpatterns = [
     path('scholarship/', include("scholarship_test.urls", namespace='scholarship_test')),
     path('bridgecourse/', include("bridgecourse.urls")),
     path('attendance/', include("attendance.urls")),
-    
+    path('teacherschedule/', include(("teacherschedule.urls", "teacherschedule"), namespace='teacherschedule')),
+
 ]
 
 # Serve media files in development mode

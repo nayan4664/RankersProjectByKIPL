@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     'scholarship_test',
     'bridgecourse',
     'attendance',
+    'teacherschedule',
 ]
 
 MIDDLEWARE = [
