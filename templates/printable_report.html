@@ -116,21 +116,28 @@
 
       .performance-box {
         flex: 1;
-        padding: 12px 15px;
+        padding: 12px 15px 10px;
         border: 1px solid #e5e7eb;
         background: #f9fafb;
+        min-height: 78px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
       }
 
       .performance-box .label {
         font-size: 10pt;
         color: #6b7280;
-        margin-bottom: 4px;
+        margin-bottom: 2px;
+        line-height: 1.2;
       }
 
       .performance-box .value {
         font-size: 16pt;
         font-weight: bold;
         color: #1e3a8a;
+        line-height: 1.1;
+        display: block;
       }
 
       .performance-box .value.previous {

@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     'sds',
     'scholarship_test',
     'bridgecourse',
+    'attendance',
 ]
 
 MIDDLEWARE = [

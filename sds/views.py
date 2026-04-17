@@ -27,7 +27,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak)
+from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, Image)
 from reportlab.pdfgen import canvas
 from django.conf import settings
 from django.contrib.auth.hashers import make_password, check_password
@@ -4006,6 +4006,360 @@ def pdf_report(request, student_id: int):
     return resp
 
 
+def _build_printable_report_context(student_obj: Student, target_user: User, generated_at: str | None = None) -> dict:
+    overall_percent = _compute_overall_percent(target_user)
+    overall_int = int(round(overall_percent))
+    prev_overall_int = _compute_previous_overall_from_tests(target_user)
+
+    latest_test = (
+        UserTest.objects
+        .filter(user=target_user)
+        .order_by("-created_at", "-test_number")
+        .first()
+    )
+
+    test_no = latest_test.test_number if latest_test else None
+    test_dt = latest_test.created_at if latest_test else None
+    test_dt_str = "-"
+    if test_dt:
+        kolkata_tz = ZoneInfo("Asia/Kolkata")
+        utc_tz = ZoneInfo("UTC")
+        if test_dt.tzinfo is None:
+            test_dt_aware = test_dt.replace(tzinfo=utc_tz)
+        else:
+            test_dt_aware = test_dt
+        test_dt_str = test_dt_aware.astimezone(kolkata_tz).strftime("%d-%m-%Y %I:%M %p")
+
+    subject_sections = _build_pdf_subject_sections(target_user)
+    subjects = []
+    for sec in subject_sections:
+        chapters = []
+        for row in sec["rows"]:
+            chapters.append({
+                "name": row[1],
+                "total": int(row[2]),
+                "correct": int(row[3]),
+                "unknown": int(row[4]),
+                "coverage": row[5],
+            })
+        subjects.append({
+            "name": sec["subject"],
+            "chapters": chapters,
+            "weak_topics": sec["weak_topics"],
+        })
+
+    logo_url = ""
+    try:
+        from django.templatetags.static import static
+        logo_url = static('img/logo.webp')
+    except Exception:
+        try:
+            logo_url = f"{settings.STATIC_URL}img/logo.webp"
+        except Exception:
+            logo_url = "/static/img/logo.webp"
+
+    generated_at_dt = timezone.now().astimezone(ZoneInfo("Asia/Kolkata"))
+    generated_at_str = generated_at or f"{generated_at_dt.month}/{generated_at_dt.day}/{str(generated_at_dt.year)[-2:]}, {generated_at_dt.strftime('%I:%M %p').lstrip('0')}"
+
+    return {
+        "student_name": student_obj.student_name or (target_user.get_full_name() or target_user.username),
+        "username": target_user.username,
+        "school": student_obj.school or "-",
+        "class": student_obj.grade or "-",
+        "board": student_obj.board or "-",
+        "gender": student_obj.gender or "-",
+        "test_no": str(test_no) if test_no else "1",
+        "test_date": test_dt_str,
+        "total_score": f"{overall_int}%",
+        "previous_score": f"{prev_overall_int}%",
+        "generated_at": generated_at_str,
+        "subjects": subjects,
+        "logo_url": logo_url,
+    }
+
+
+def _resolve_printable_logo_path() -> str | None:
+    candidates = [
+        os.path.join(settings.BASE_DIR, "sds_main", "static", "img", "logo.webp"),
+        os.path.join(settings.BASE_DIR, "sds_main", "static", "img", "logo-crop.png"),
+        os.path.join(settings.BASE_DIR, "sds_main", "static", "img", "Rankers_logo.png"),
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def _generate_printable_layout_pdf_bytes(student_obj: Student, target_user: User, generated_at: str | None = None) -> tuple[bytes, str]:
+    context = _build_printable_report_context(student_obj, target_user, generated_at=generated_at)
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=15 * mm,
+        rightMargin=15 * mm,
+        topMargin=15 * mm,
+        bottomMargin=15 * mm,
+    )
+
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "PrintableTitle",
+        parent=styles["Title"],
+        fontName="Helvetica-Bold",
+        fontSize=18,
+        textColor=colors.HexColor("#1E3A8A"),
+        alignment=1,
+        spaceAfter=2,
+    )
+    subtitle_style = ParagraphStyle(
+        "PrintableSubtitle",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=12,
+        textColor=colors.HexColor("#1F2937"),
+        alignment=1,
+        spaceAfter=10,
+    )
+    timestamp_style = ParagraphStyle(
+        "TimestampStyle",
+        parent=styles["BodyText"],
+        fontName="Helvetica",
+        fontSize=9,
+        textColor=colors.HexColor("#1F2937"),
+        alignment=0,
+        spaceAfter=18,
+    )
+    summary_heading_style = ParagraphStyle(
+        "SummaryHeading",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=10,
+        textColor=colors.HexColor("#1F2937"),
+        spaceAfter=6,
+    )
+    label_style = ParagraphStyle(
+        "LabelStyle",
+        parent=styles["BodyText"],
+        fontName="Helvetica",
+        fontSize=9,
+        textColor=colors.HexColor("#6B7280"),
+        leading=12,
+    )
+    value_style = ParagraphStyle(
+        "ValueStyle",
+        parent=styles["BodyText"],
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        textColor=colors.HexColor("#1F2937"),
+        leading=12,
+    )
+    section_style = ParagraphStyle(
+        "SectionStyle",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=10,
+        textColor=colors.HexColor("#1E3A8A"),
+        spaceAfter=6,
+    )
+    subject_style = ParagraphStyle(
+        "SubjectStyle",
+        parent=styles["Heading3"],
+        fontName="Helvetica-Bold",
+        fontSize=12,
+        textColor=colors.HexColor("#1E3A8A"),
+        spaceBefore=4,
+        spaceAfter=8,
+    )
+    small_style = ParagraphStyle(
+        "SmallPrintable",
+        parent=styles["BodyText"],
+        fontName="Helvetica",
+        fontSize=8.5,
+        textColor=colors.HexColor("#1F2937"),
+        leading=11,
+    )
+    weak_title_style = ParagraphStyle(
+        "WeakTitle",
+        parent=small_style,
+        fontName="Helvetica-Bold",
+        textColor=colors.HexColor("#EF4444"),
+        spaceAfter=2,
+    )
+    footer_left_style = ParagraphStyle(
+        "FooterLeft",
+        parent=small_style,
+        fontName="Helvetica-Bold",
+        textColor=colors.HexColor("#1E3A8A"),
+    )
+    footer_right_style = ParagraphStyle(
+        "FooterRight",
+        parent=small_style,
+        alignment=2,
+        textColor=colors.HexColor("#6B7280"),
+    )
+    copyright_style = ParagraphStyle(
+        "Copyright",
+        parent=small_style,
+        alignment=1,
+        fontSize=7.5,
+        textColor=colors.HexColor("#9CA3AF"),
+    )
+
+    story = []
+    story.append(Paragraph(context["generated_at"], timestamp_style))
+    logo_path = _resolve_printable_logo_path()
+    if logo_path:
+        logo = Image(logo_path, width=30 * mm, height=30 * mm)
+        logo.hAlign = "CENTER"
+        story.append(logo)
+        story.append(Spacer(1, 1))
+    story.append(Paragraph("THE RANKERS ACADEMY", title_style))
+    divider = Table([[""]], colWidths=[50 * mm], rowHeights=[1.5 * mm])
+    divider.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#1E3A8A")),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+    ]))
+    divider.hAlign = "CENTER"
+    story.append(divider)
+    story.append(Spacer(1, 3))
+    story.append(Paragraph("Student Self-Diagnostic Test Report", subtitle_style))
+
+    info_rows = [
+        [Paragraph("Student Name", label_style), Paragraph(context["student_name"], value_style),
+         Paragraph("Username", label_style), Paragraph(context["username"], value_style)],
+        [Paragraph("School", label_style), Paragraph(context["school"], value_style),
+         Paragraph("Class", label_style), Paragraph(str(context["class"]), value_style)],
+        [Paragraph("Board", label_style), Paragraph(context["board"], value_style),
+         Paragraph("Gender", label_style), Paragraph(context["gender"], value_style)],
+        [Paragraph("Test No", label_style), Paragraph(str(context["test_no"]), value_style),
+         Paragraph("Test Date", label_style), Paragraph(context["test_date"], value_style)],
+    ]
+    info_table = Table(info_rows, colWidths=[28 * mm, 57 * mm, 28 * mm, 57 * mm])
+    info_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F3F4F6")),
+        ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+        ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    story.append(info_table)
+    story.append(Spacer(1, 10))
+
+    story.append(Paragraph("Performance Summary", summary_heading_style))
+    score_table = Table(
+        [
+            [
+                Paragraph("Total Score", label_style),
+                Paragraph("Previous Score", label_style),
+            ],
+            [
+                Paragraph("<font color='#1E3A8A' size='16'><b>%s</b></font>" % context["total_score"], value_style),
+                Paragraph("<font color='#1F2937' size='16'><b>%s</b></font>" % context["previous_score"], value_style),
+            ],
+        ],
+        colWidths=[87 * mm, 87 * mm],
+    )
+    score_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F9FAFB")),
+        ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+        ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+        ("TOPPADDING", (0, 0), (-1, 0), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, 0), 2),
+        ("TOPPADDING", (0, 1), (-1, 1), 0),
+        ("BOTTOMPADDING", (0, 1), (-1, 1), 8),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+    ]))
+    story.append(score_table)
+    story.append(Spacer(1, 12))
+
+    for subject in context["subjects"]:
+        story.append(Paragraph(subject["name"], subject_style))
+        table_data = [["Sr No", "Chapter", "Total", "Correct", "Unknown", "Coverage"]]
+        for idx, chapter in enumerate(subject["chapters"], start=1):
+            table_data.append([
+                f"{idx:02d}",
+                chapter["name"],
+                str(chapter["total"]),
+                str(chapter["correct"]),
+                str(chapter["unknown"]),
+                str(chapter["coverage"]),
+            ])
+
+        report_table = Table(table_data, colWidths=[14 * mm, 73 * mm, 18 * mm, 22 * mm, 22 * mm, 22 * mm])
+        report_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A8A")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, 0), 8),
+            ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+            ("FONTSIZE", (0, 1), (-1, -1), 8),
+            ("BACKGROUND", (0, 1), (-1, -1), colors.white),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F9FAFB")]),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#DDDDDD")),
+            ("ALIGN", (0, 0), (0, -1), "CENTER"),
+            ("ALIGN", (2, 1), (-1, -1), "CENTER"),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ]))
+        story.append(report_table)
+        story.append(Spacer(1, 6))
+
+        weak_topic_lines = [Paragraph("Weak Topics", weak_title_style)]
+        if subject["weak_topics"]:
+            for idx, topic in enumerate(subject["weak_topics"], start=1):
+                weak_topic_lines.append(Paragraph(f"{idx:02d}. {topic}", small_style))
+        else:
+            weak_topic_lines.append(Paragraph("No weak topics.", small_style))
+
+        weak_table = Table([[weak_topic_lines]], colWidths=[171 * mm])
+        weak_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FEF2F2")),
+            ("LINEBEFORE", (0, 0), (0, -1), 2, colors.HexColor("#EF4444")),
+            ("LEFTPADDING", (0, 0), (-1, -1), 8),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        story.append(weak_table)
+        story.append(Spacer(1, 10))
+
+    footer_left_content = [Paragraph("THE RANKERS ACADEMY", footer_left_style)]
+    if logo_path:
+        footer_logo = Image(logo_path, width=16 * mm, height=16 * mm)
+        footer_logo.hAlign = "LEFT"
+        footer_left_content.insert(0, footer_logo)
+
+    footer = Table([[
+        footer_left_content,
+        Paragraph("Plot No. 10, Buty Layout Laxmi Nagar, Nagpur- 440022<br/>info@therankersacademy.com<br/>+91 8329100890", footer_right_style),
+    ]], colWidths=[75 * mm, 96 * mm])
+    footer.setStyle(TableStyle([
+        ("LINEABOVE", (0, 0), (-1, 0), 0.5, colors.HexColor("#E5E7EB")),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    story.append(footer)
+    story.append(Spacer(1, 6))
+    story.append(Paragraph("Copyright (c) 2026 The Ranker's Academy, All Rights Reserved | Student Self Diagnostic Report", copyright_style))
+
+    doc.build(story)
+
+    pdf_bytes = buffer.getvalue()
+    buffer.close()
+    filename = f"student_diagnostic_report_{target_user.username}.pdf"
+    return pdf_bytes, filename
+
+
 @login_required
 def print_report(request, student_id: int):
     
@@ -4027,78 +4381,7 @@ def print_report(request, student_id: int):
         
         target_user = student_obj.user
 
-    # Get overall percentage
-    overall_percent = _compute_overall_percent(target_user)
-    overall_int = int(round(overall_percent))
-    prev_overall_int = _compute_previous_overall_from_tests(target_user)
-
-    # Get latest test info
-    latest_test = (
-        UserTest.objects
-        .filter(user=target_user)
-        .order_by("-created_at", "-test_number")
-        .first()
-    )
-
-    test_no = latest_test.test_number if latest_test else None
-    test_dt = latest_test.created_at if latest_test else None
-    test_dt_str = "-"
-    if test_dt:
-        kolkata_tz = ZoneInfo("Asia/Kolkata")
-        utc_tz = ZoneInfo("UTC")
-        if test_dt.tzinfo is None:
-            test_dt_aware = test_dt.replace(tzinfo=utc_tz)
-        else:
-            test_dt_aware = test_dt
-        test_dt_str = test_dt_aware.astimezone(kolkata_tz).strftime("%d-%m-%Y %I:%M %p")
-
-    # Build subject data for the template
-    subject_sections = _build_pdf_subject_sections(target_user)
-
-    # Format subjects for template
-    subjects = []
-    for sec in subject_sections:
-        chapters = []
-        for row in sec["rows"]:
-            chapters.append({
-                "name": row[1],
-                "total": int(row[2]),
-                "correct": int(row[3]),
-                "unknown": int(row[4]),
-                "coverage": row[5]
-            })
-        subjects.append({
-            "name": sec["subject"],
-            "chapters": chapters,
-            "weak_topics": sec["weak_topics"]
-        })
-
-    # Get logo URL
-    logo_url = ""
-    try:
-        from django.templatetags.static import static
-        logo_url = static('img/logo.webp')
-    except Exception as e:
-        # Fallback: construct URL from settings
-        try:
-            logo_url = f"{settings.STATIC_URL}img/logo.webp"
-        except:
-            logo_url = "/static/img/logo.webp"
-
-    context = {
-        "student_name": student_obj.student_name or (target_user.get_full_name() or target_user.username),
-        "username": target_user.username,
-        "school": student_obj.school or "-",
-        "class": student_obj.grade or "-",
-        "board": student_obj.board or "-",
-        "gender": student_obj.gender or "-",
-        "test_no": str(test_no) if test_no else "1",
-        "test_date": test_dt_str,
-        "total_score": f"{overall_int}%",
-        "previous_score": f"{prev_overall_int}%",
-        "subjects": subjects,
-        "logo_url": logo_url,
-    }
+    context = _build_printable_report_context(student_obj, target_user)
 
     response = render(request, "printable_report.html", context)
     response['Cache-Control'] = 'no-cache, no-store, must-revalidate'
@@ -4136,23 +4419,32 @@ def send_report_email_api(request):
         # Check if student has email
         if not student.email:
             return JsonResponse({'success': False, 'msg': 'Student does not have an email address'}, status=400)
-        
-        # Import the async PDF task
-        from sds.tasks import generate_pdf_async
-        
-        # Schedule async PDF generation and email
-        # This returns immediately while the PDF is generated in background
-        generate_pdf_async(
-            student_id=student_id,
-            send_email=True,
-            email_override=None
+
+        target_user = student.user
+        send_time = timezone.now().astimezone(ZoneInfo("Asia/Kolkata"))
+        generated_at = f"{send_time.month}/{send_time.day}/{str(send_time.year)[-2:]}, {send_time.strftime('%I:%M %p').lstrip('0')}"
+        pdf_bytes, filename = _generate_printable_layout_pdf_bytes(student, target_user, generated_at=generated_at)
+        overall_percent = f"{_compute_overall_percent(target_user):.1f}"
+
+        email_sent = send_report_pdf_on_email(
+            student_email=student.email,
+            pdf_bytes=pdf_bytes,
+            filename=filename,
+            student_name=student.student_name or target_user.get_full_name() or target_user.username,
+            subject_name="All Subjects",
+            subject_percent=overall_percent,
+            overall_percent=overall_percent,
+            student_obj=student,
         )
-        
-        logger.info(f"Async PDF task scheduled for student {student_id}")
-        
+
+        if not email_sent:
+            return JsonResponse({'success': False, 'msg': 'Failed to send report email'}, status=500)
+
+        logger.info(f"Report email sent successfully for student {student_id}")
+
         return JsonResponse({
-            'success': True, 
-            'msg': 'Report is being generated and will be sent to your email shortly.'
+            'success': True,
+            'msg': 'Report sent successfully to your email address.'
         })
         
     except Exception as e:
@@ -4513,27 +4805,69 @@ def study_material_redirect(request):
     if not student:
         raise Http404("Student profile not found for this user.")
 
-    grade = _normalize_grade(student.grade)
-    board = _normalize_board(student.board)
+    raw_grade = (student.grade or "").strip()
+    raw_board = (student.board or "").strip()
+    grade = _normalize_grade(raw_grade)
+    board = _normalize_board(raw_board)
 
-    if not grade or not board:
-        raise Http404("Student grade/board not configured correctly.")
+    grade_digits = "".join(ch for ch in raw_grade if ch.isdigit())
+    board_upper = raw_board.upper()
+
+    candidate_pairs = []
+
+    def add_candidate(g, b):
+        pair = (g, b)
+        if g and b and pair not in candidate_pairs:
+            candidate_pairs.append(pair)
+
+    add_candidate(grade, board)
+
+    if grade_digits in {"10", "12"}:
+        add_candidate(grade_digits, board)
+
+    # Entrance-exam students like MHTCET usually need senior-secondary material.
+    if "MHTCET" in board_upper:
+        add_candidate("12", "STATE")
+    if "NEET" in board_upper:
+        add_candidate("12", "NEET")
+        add_candidate("12", "STATE")
+    if "JEE" in board_upper:
+        add_candidate("8", "JEE")
+
+    if grade_digits == "11":
+        add_candidate("12", board)
+        add_candidate("12", "STATE")
+
+    add_candidate("12", "STATE")
+
+    selected_pair = None
+    subjects = Subject.objects.none()
+    for candidate_grade, candidate_board in candidate_pairs:
+        candidate_subjects = Subject.objects.filter(
+            grade__icontains=candidate_grade,
+            board__icontains=candidate_board
+        ).prefetch_related('chapters').order_by('name')
+        if candidate_subjects.exists():
+            selected_pair = (candidate_grade, candidate_board)
+            subjects = candidate_subjects
+            break
+
+    if selected_pair is None:
+        selected_pair = candidate_pairs[0] if candidate_pairs else ("12", "STATE")
+
+    selected_grade, selected_board = selected_pair
 
     template_map = {
         ("10", "STATE"): "10th_state.html",
         ("10", "CBSE"): "10th_cbse.html",
         ("12", "STATE"): "12th_state.html",
         ("12", "CBSE"): "12th_cbse.html",
+        ("12", "NEET"): "12th_state.html",
+        ("12", "MHTCET"): "12th_state.html",
+        ("8", "JEE"): "10th_cbse.html",
     }
 
-    template_name = template_map.get((grade, board))
-    if not template_name:
-        raise Http404("No study materials available for this grade/board combination.")
-
-    subjects = Subject.objects.filter(
-        grade__icontains=grade,
-        board__icontains=board
-    ).prefetch_related('chapters').order_by('name')
+    template_name = template_map.get((selected_grade, selected_board), "12th_state.html")
     
     study_material = {}
     for subject in subjects:
@@ -4550,8 +4884,10 @@ def study_material_redirect(request):
 
     return render(request, template_name, {
         "student": student, 
-        "grade": grade, 
-        "board": board,
+        "grade": selected_grade, 
+        "board": selected_board,
+        "requested_grade": raw_grade,
+        "requested_board": raw_board,
         "study_material": study_material
     })
 

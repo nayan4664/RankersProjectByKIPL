@@ -18,7 +18,7 @@
       </button>
       <button
         class="btn btn-outline-dark btn-sm rounded-pill px-3 hover-lift"
-        onclick="sendReportByEmail()"
+        onclick="sendReportByEmail(this)"
       >
         <i class="bi bi-envelope me-2"></i>Send Report
       </button>
@@ -310,46 +310,46 @@
 <script src="{% static 'js/report.js' %}"></script>
 
 <script>
-// Function to print the A4 report using an iframe
 function printReport() {
     var studentId = document.querySelector('#student-meta').textContent;
     var meta = JSON.parse(studentId);
     var url = '/dashboard/students/' + meta.student_id + '/print-report/';
+    var hasPrinted = false;
     
-    // Try iframe approach first
     var iframe = document.createElement('iframe');
     iframe.style.display = 'none';
     iframe.src = url;
     document.body.appendChild(iframe);
+
+    function triggerPrint() {
+        if (hasPrinted) {
+            return;
+        }
+        hasPrinted = true;
+
+        try {
+            iframe.contentWindow.print();
+        } catch(e) {
+            console.log('Iframe print failed:', e);
+            window.open(url, '_blank');
+        }
+    }
     
-    // Wait for content to load then print
     iframe.onload = function() {
         setTimeout(function() {
-            try {
-                iframe.contentWindow.print();
-            } catch(e) {
-                console.log('Iframe print failed:', e);
-                // Fallback: open in new tab
-                window.open(url, '_blank');
-            }
+            triggerPrint();
         }, 1000);
     };
     
-    // Fallback timeout
     setTimeout(function() {
         if (document.body.contains(iframe)) {
-            try {
-                iframe.contentWindow.print();
-            } catch(e) {
-                // Last resort: open in new tab
-                window.open(url, '_blank');
-            }
+            triggerPrint();
         }
     }, 3000);
 }
 
 // Function to send report by email
-async function sendReportByEmail() {
+async function sendReportByEmail(btn) {
     var studentId = document.querySelector('#student-meta').textContent;
     var meta = JSON.parse(studentId);
     var studentIdNum = meta.student_id;
@@ -360,7 +360,6 @@ async function sendReportByEmail() {
     }
     
     // Show loading
-    var btn = event.target;
     var originalHTML = btn.innerHTML;
     btn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Sending...';
     btn.disabled = true;
